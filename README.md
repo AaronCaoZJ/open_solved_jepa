@@ -2,7 +2,7 @@
 
 **Unofficial Reproduction & Empirical Audit of *"I Have Solved JEPA / Platonic INTACT"* (`siglip_cka_delta_hybrid`)**
 
-**[Project Blog (GitHub Pages)](https://vanwayplus.github.io/open_solved_jepa/)** · **[Original X Post (@DavidSunok47)](https://x.com/DavidSunok47)** · **[Follow-up X Thread (@HaoZhang623)](https://x.com/HaoZhang623)** · **[English Technical Report](docs/TECHNICAL_REPORT.md)** · **[中文大白话解读 & FAQ](docs/FAQ_CN.md)** · **[Benchmark JSONs](results/)**
+**[Project Blog (GitHub Pages)](https://vanwayplus.github.io/open_solved_jepa/)** · **[Reproduction Author X (@Evanwwwwei)](https://x.com/Evanwwwwei)** · **[Original X Post (@DavidSunok47)](https://x.com/DavidSunok47)** · **[Follow-up X Thread (@HaoZhang623)](https://x.com/HaoZhang623)** · **[English Technical Report](docs/TECHNICAL_REPORT.md)** · **[中文大白话解读 & FAQ](docs/FAQ_CN.md)** · **[Benchmark JSONs](results/)**
 
 > [!IMPORTANT]
 > **Unofficial Reproduction Disclaimer (非官方复现声明)**:
