@@ -1,8 +1,22 @@
+<div align="center">
+
 # open_solved_jepa
 
 **Unofficial Reproduction & Empirical Audit of *"I Have Solved JEPA / Platonic INTACT"* (`siglip_cka_delta_hybrid`)**
 
-**[Project Blog (GitHub Pages)](https://vanwayplus.github.io/open_solved_jepa/)** · **[Reproduction Author X (@Evanwwwwei)](https://x.com/Evanwwwwei)** · **[Original X Post (@DavidSunok47)](https://x.com/DavidSunok47)** · **[Follow-up X Thread (@HaoZhang623)](https://x.com/HaoZhang623)** · **[English Technical Report](docs/TECHNICAL_REPORT.md)** · **[中文大白话解读 & FAQ](docs/FAQ_CN.md)** · **[Benchmark JSONs](results/)**
+<p>
+  <a href="https://vanwayplus.github.io/open_solved_jepa/"><img src="assets/badges/blog.svg" height="24" alt="Project Blog (GitHub Pages)"></a>
+  <a href="https://x.com/Evanwwwwei"><img src="assets/badges/author_x.svg" height="24" alt="Repro Author X (@Evanwwwwei)"></a>
+  <a href="https://x.com/DavidSunok47"><img src="assets/badges/orig_x.svg" height="24" alt="Original X Post (@DavidSunok47)"></a>
+  <a href="https://x.com/HaoZhang623"><img src="assets/badges/thread_x.svg" height="24" alt="Follow-up X Thread (@HaoZhang623)"></a>
+</p>
+<p>
+  <a href="docs/TECHNICAL_REPORT.md"><img src="assets/badges/report_en.svg" height="24" alt="English Technical Report"></a>
+  <a href="docs/FAQ_CN.md"><img src="assets/badges/faq_cn.svg" height="24" alt="中文大白话解读 & FAQ"></a>
+  <a href="results/"><img src="assets/badges/benchmarks.svg" height="24" alt="Benchmark JSONs"></a>
+</p>
+
+</div>
 
 > [!IMPORTANT]
 > **Unofficial Reproduction Disclaimer (非官方复现声明)**:
