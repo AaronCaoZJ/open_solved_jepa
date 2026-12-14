@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>open_solved_jepa — Empirical Audit & 3D MuJoCo Reproduction of Tangent-Bundle JEPA</title>
+  <meta name="description" content="Open PyTorch & 3D MuJoCo reproduction and stress-test audit of 'I Have Solved JEPA / Platonic INTACT' across 40 LIBERO tasks and bimanual handoff." />
+
+  <!-- Fonts & KaTeX -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
+    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-elev: #111827;
+      --bg-card: #151e2e;
+      --bg-soft: #1b263b;
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(148, 163, 184, 0.32);
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+      --purple: #a78bfa;
+      --maxw: 1120px;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 520px at 50% -120px, rgba(56, 189, 248, 0.13), transparent 70%), var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Noto Sans SC', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.68;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Bilingual visibility */
+    html[data-lang="en"] .lang-zh { display: none !important; }
+    html[data-lang="zh"] .lang-en { display: none !important; }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    code, pre {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    p code, li code, td code {
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.2);
+      color: #bae6fd;
+      padding: 0.12rem 0.38rem;
+      border-radius: 5px;
+      font-size: 0.88em;
+    }
+
+    /* Sticky Top Nav */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(14px);
+      background: rgba(11, 15, 23, 0.84);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .brand {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      font-size: 0.98rem;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      text-decoration: none !important;
+    }
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      box-shadow: 0 0 10px var(--accent-2);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 1.15rem;
+      font-size: 0.88rem;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      color: var(--text-muted);
+      font-weight: 500;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    .lang-toggle {
+      display: inline-flex;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+    }
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 0.28rem 0.72rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .lang-btn.active {
+      background: var(--accent);
+      color: #06121d;
+    }
+
+    .container {
+      max-width: var(--maxw);
+      margin: 0 auto;
+      padding: 0 1.25rem;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 3.5rem 0 2.2rem;
+      text-align: center;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.32rem 0.88rem;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.11);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #7dd3fc;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 1.15rem;
+    }
+    h1 {
+      font-size: clamp(1.85rem, 3.6vw, 2.85rem);
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin: 0 auto 1rem;
+      max-width: 960px;
+    }
+    .subtitle {
+      max-width: 820px;
+      margin: 0 auto 1.65rem;
+      color: var(--text-muted);
+      font-size: 1.05rem;
+    }
+    .cta-row {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-bottom: 2.25rem;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.48rem;
+      padding: 0.62rem 1.18rem;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      text-decoration: none !important;
+      transition: transform 0.12s, background 0.15s, border-color 0.15s;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #38bdf8, #2dd4bf);
+      color: #04131d;
+      border-color: transparent;
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin: 0 0 2.2rem;
+    }
+    @media (max-width: 900px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: 1fr; }
+    }
+    .kpi-card {
+      background: linear-gradient(180deg, rgba(21, 30, 46, 0.92), rgba(15, 23, 36, 0.92));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem 1.2rem;
+      text-align: left;
+    }
+    .kpi-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.65rem;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 0.3rem;
+    }
+    .kpi-num.green { color: var(--accent-2); }
+    .kpi-num.blue { color: var(--accent); }
+    .kpi-num.purple { color: var(--purple); }
+    .kpi-num.red { color: var(--danger); }
+    .kpi-label {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 0.2rem;
+    }
+    .kpi-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Callout */
+    .verdict-box {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.09), rgba(52, 211, 153, 0.07));
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-left: 4px solid var(--accent);
+      border-radius: 14px;
+      padding: 1.3rem 1.5rem;
+      margin-bottom: 2.75rem;
+      text-align: left;
+    }
+    .verdict-title {
+      font-weight: 700;
+      font-size: 0.96rem;
+      color: #7dd3fc;
+      margin-bottom: 0.45rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Sections */
+    section {
+      padding: 2.4rem 0;
+      border-top: 1px solid var(--border);
+    }
+    h2 {
+      font-size: 1.62rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin: 0 0 0.6rem;
+    }
+    h3 {
+      font-size: 1.18rem;
+      font-weight: 700;
+      margin: 1.5rem 0 0.5rem;
+    }
+    .section-lead {
+      color: var(--text-muted);
+      margin: 0 0 1.5rem;
+      max-width: 840px;
+    }
+
+    /* Figure cards */
+    .figure-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 0.9rem;
+      margin-bottom: 1.5rem;
+    }
+    .figure-card img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 10px;
+      cursor: zoom-in;
+    }
+    .figcaption {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-top: 0.65rem;
+      text-align: center;
+    }
+
+    /* Demo Grid */
+    .demo-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 1.65rem;
+    }
+    .demo-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1.35rem;
+    }
+    .demo-card.two-col {
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      gap: 1.5rem;
+      align-items: center;
+    }
+    @media (max-width: 820px) {
+      .demo-card.two-col { grid-template-columns: 1fr; }
+    }
+    .demo-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+    }
+    .badge {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.22rem 0.6rem;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(52, 211, 153, 0.3);
+    }
+    .badge.warn {
+      background: rgba(248, 113, 113, 0.14);
+      color: #fca5a5;
+      border-color: rgba(248, 113, 113, 0.32);
+    }
+    .demo-card img {
+      width: 100%;
+      height: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
+      margin-top: 0.85rem;
+      cursor: zoom-in;
+    }
+    .demo-card.two-col img {
+      margin-top: 0;
+    }
+
+    /* Math & Architecture Card */
+    .math-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 1.25rem 1.4rem;
+      margin: 1.25rem 0;
+      overflow-x: auto;
+    }
+    .arch-flow {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin: 1.35rem 0;
+    }
+    @media (max-width: 820px) {
+      .arch-flow { grid-template-columns: 1fr; }
+    }
+    .arch-step {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem;
+    }
+    .arch-step-num {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--accent);
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 0.35rem;
+    }
+    .arch-step h4 {
+      margin: 0 0 0.45rem;
+      font-size: 1rem;
+    }
+    .arch-step p {
+      margin: 0;
+      font-size: 0.89rem;
+      color: var(--text-muted);
+    }
+
+    /* Benchmark Table */
+    .table-wrap {
+      overflow-x: auto;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      margin: 1.25rem 0 1.75rem;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+    }
+    th, td {
+      padding: 0.82rem 1rem;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      background: rgba(15, 23, 36, 0.75);
+      color: #cbd5e1;
+      font-weight: 600;
+      font-size: 0.84rem;
+    }
+    td.num, th.num {
+      text-align: center;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr.highlight-row {
+      background: rgba(56, 189, 248, 0.07);
+    }
+    .win { color: var(--accent-2); font-weight: 700; }
+    .fail { color: var(--danger); font-weight: 600; }
+
+    /* Reversal horizontal bars */
+    .bar-list {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.85rem 1.5rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.25rem 1.4rem;
+    }
+    @media (max-width: 720px) {
+      .bar-list { grid-template-columns: 1fr; }
+    }
+    .bar-item-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.86rem;
+      margin-bottom: 0.3rem;
+    }
+    .bar-track {
+      height: 9px;
+      background: rgba(148, 163, 184, 0.14);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, #34d399);
+    }
+    .bar-fill.zero {
+      width: 3% !important;
+      background: var(--danger);
+    }
+
+    /* Limitations Grid */
+    .limit-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.1rem;
+      margin-bottom: 1.5rem;
+    }
+    @media (max-width: 880px) {
+      .limit-grid { grid-template-columns: 1fr; }
+    }
+    .limit-card {
+      background: linear-gradient(180deg, rgba(248, 113, 113, 0.06), rgba(21, 30, 46, 0.95));
+      border: 1px solid rgba(248, 113, 113, 0.26);
+      border-radius: 14px;
+      padding: 1.25rem;
+    }
+    .limit-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.76rem;
+      color: var(--danger);
+      font-weight: 700;
+      text-transform: uppercase;
+      margin-bottom: 0.4rem;
+    }
+    .limit-card h4 {
+      margin: 0 0 0.5rem;
+      font-size: 1.04rem;
+    }
+    .limit-card p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .scale-box {
+      background: linear-gradient(135deg, rgba(167, 139, 250, 0.1), rgba(56, 189, 248, 0.08));
+      border: 1px solid rgba(167, 139, 250, 0.32);
+      border-radius: 14px;
+      padding: 1.3rem 1.5rem;
+    }
+
+    /* Code block */
+    .code-wrap {
+      position: relative;
+      background: #090d14;
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 1.1rem 1.25rem;
+      overflow-x: auto;
+      margin: 1rem 0;
+    }
+    .code-wrap pre {
+      margin: 0;
+      font-size: 0.85rem;
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+    .copy-btn {
+      position: absolute;
+      top: 0.75rem;
+      right: 0.75rem;
+      background: var(--bg-soft);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 0.3rem 0.65rem;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 14, 0.92);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 999;
+      padding: 1.5rem;
+      cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img {
+      max-width: 96vw;
+      max-height: 92vh;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 2rem 0 3rem;
+      color: var(--text-muted);
+      font-size: 0.86rem;
+      text-align: center;
+    }
+
+    .disclaimer-banner {
+      max-width: 920px;
+      margin: 0 auto 2rem;
+      padding: 0.95rem 1.25rem;
+      border-radius: 12px;
+      background: rgba(251, 191, 36, 0.08);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      text-align: left;
+      font-size: 0.9rem;
+      color: #fde68a;
+      line-height: 1.6;
+    }
+    .disclaimer-banner a {
+      color: #7dd3fc;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Sticky Navigation -->
+  <nav class="topbar">
+    <div class="topbar-inner">
+      <a href="#" class="brand">
+        <span class="brand-dot"></span>
+        <span>open_solved_jepa</span>
+      </a>
+      <div class="nav-links">
+        <a href="#mechanism">
+          <span class="lang-en">Mechanism</span>
+          <span class="lang-zh">核心机制</span>
+        </a>
+        <a href="#demos">
+          <span class="lang-en">3D MuJoCo Demos</span>
+          <span class="lang-zh">实录 Demo</span>
+        </a>
+        <a href="#benchmarks">
+          <span class="lang-en">40-Task Benchmark</span>
+          <span class="lang-zh">40任务评测</span>
+        </a>
+        <a href="#limitations">
+          <span class="lang-en">Hard Limits</span>
+          <span class="lang-zh">三大硬伤</span>
+        </a>
+        <a href="#quickstart">
+          <span class="lang-en">Reproduce</span>
+          <span class="lang-zh">一键复现</span>
+        </a>
+        <a href="#citation">
+          <span class="lang-en">Cite</span>
+          <span class="lang-zh">引用</span>
+        </a>
+        <div class="lang-toggle" role="group" aria-label="Language switch">
+          <button class="lang-btn active" id="btn-en" onclick="setLang('en')">EN</button>
+          <button class="lang-btn" id="btn-zh" onclick="setLang('zh')">中文</button>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container">
+    <!-- Hero -->
+    <header class="hero">
+      <div class="eyebrow">
+        <span class="lang-en">Unofficial Community Reproduction · NOT the Original Author's Release</span>
+        <span class="lang-zh">非官方社区独立复现版（非原作者代码） · 40 任务 3D 闭环审计</span>
+      </div>
+
+      <h1 class="lang-en">
+        Did “Tangent-Bundle Grounding” Really Solve JEPA?<br />
+        De-Hyping &amp; Reproducing <code>Platonic INTACT</code>
+      </h1>
+      <h1 class="lang-zh">
+        “表征王”刷屏的 JEPA 新作到底做出了啥？<br />
+        <code>Platonic INTACT</code> 端到端复现与祛魅审计
+      </h1>
+
+      <p class="subtitle lang-en">
+        We reconstructed the leaked <code>siglip_cka_delta_hybrid</code> recipe on top of official <code>SADL + INTACT-JEPA</code> primitives and ran <strong>360 live 3D MuJoCo rollouts across all 40 LIBERO tasks</strong> plus a <strong>3-camera bimanual red-block handoff &amp; clutter stress test</strong>.
+      </p>
+      <p class="subtitle lang-zh">
+        基于泄露实验图与作者此前开源的 <code>SADL + INTACT-JEPA</code> 组件，我们完整重建了 <code>siglip_cka_delta_hybrid</code> 切空间对齐算法，跑完 <strong>40 个 LIBERO 3D 任务（360 场闭环测试）</strong> 与 <strong>双臂空中追抓换手 + 干扰红块压力测试</strong>。
+      </p>
+
+      <div class="cta-row">
+        <a class="btn btn-primary" href="https://github.com/vanwayplus/open_solved_jepa" target="_blank" rel="noopener">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.7-3.88-1.54-3.88-1.54-.52-1.33-1.28-1.68-1.28-1.68-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.25.73-1.54-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.18 1.18a11.07 11.07 0 0 1 5.8 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14 0 1.55-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+          <span>GitHub Repository</span>
+        </a>
+        <a class="btn" href="https://x.com/DavidSunok47" target="_blank" rel="noopener">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+          <span class="lang-en">Original X Post (@DavidSunok47)</span>
+          <span class="lang-zh">原帖 X (@DavidSunok47)</span>
+        </a>
+        <a class="btn" href="https://github.com/vanwayplus/open_solved_jepa/blob/main/docs/TECHNICAL_REPORT.md" target="_blank" rel="noopener">
+          <span class="lang-en">Full Technical Report</span>
+          <span class="lang-zh">英文完整技术报告</span>
+        </a>
+        <a class="btn" href="https://github.com/vanwayplus/open_solved_jepa/blob/main/docs/FAQ_CN.md" target="_blank" rel="noopener">
+          <span>中文大白话 FAQ</span>
+        </a>
+        <a class="btn" href="https://github.com/vanwayplus/open_solved_jepa/tree/main/results" target="_blank" rel="noopener">
+          <span class="lang-en">Raw JSON Metrics</span>
+          <span class="lang-zh">原始评测 JSON</span>
+        </a>
+      </div>
+
+      <!-- Unofficial Reproduction Disclaimer -->
+      <div class="disclaimer-banner">
+        <div class="lang-en">
+          <strong>⚠️ Disclaimer — Unofficial Reproduction Only (Not the Author's Code):</strong>
+          This project is <strong>NOT an official release by the original author</strong> and has no affiliation with Junhan Sun (<a href="https://x.com/DavidSunok47" target="_blank" rel="noopener">@DavidSunok47 on X</a>). Following the viral Dec 13, 2026 X post (<em>“I have completely solved JEPA. A new era—the multimodal era—is coming. I will open-source it.”</em> — see <a href="https://x.com/DavidSunok47" target="_blank" rel="noopener">@DavidSunok47</a> &amp; quote thread <a href="https://x.com/HaoZhang623" target="_blank" rel="noopener">@HaoZhang623</a>), for which official paper and weights have not yet been published, this repository is <strong>strictly an independent community reproduction and empirical stress-test version</strong> reconstructed from leaked benchmark plots and the author's prior open-source <a href="https://github.com/zju3dv/SADL" target="_blank" rel="noopener">SADL</a> / <a href="https://github.com/zju3dv/INTACT-JEPA" target="_blank" rel="noopener">INTACT-JEPA</a> repositories.
+        </div>
+        <div class="lang-zh">
+          <strong>⚠️ 免责声明 —— 仅为非官方第三方复现版本（非原作者代码）：</strong>
+          本仓库与页面<strong>不是原作者官方开源版本</strong>，与原作者（Junhan Sun，<a href="https://x.com/DavidSunok47" target="_blank" rel="noopener">X @DavidSunok47</a>）无任何关联。针对 2026 年 12 月 13 日 X 热帖（<em>“I have completely solved JEPA. A new era—the multimodal era—is coming. I will open-source it.”</em>，参见 <a href="https://x.com/DavidSunok47" target="_blank" rel="noopener">原帖 @DavidSunok47</a> 与 <a href="https://x.com/HaoZhang623" target="_blank" rel="noopener">转述帖 @HaoZhang623</a>），因官方尚未放出论文与代码，本项目<strong>仅为社区根据流传实验图表与作者此前开源的 <a href="https://github.com/zju3dv/SADL" target="_blank" rel="noopener">SADL</a> / <a href="https://github.com/zju3dv/INTACT-JEPA" target="_blank" rel="noopener">INTACT-JEPA</a> 独立逆向重建的复现与压力测试版本</strong>。
+        </div>
+      </div>
+
+      <!-- 4 Headline Metrics -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-num green">51.7% <span style="font-size:0.95rem;color:var(--text-muted);">vs 17.5%</span></div>
+          <div class="kpi-label lang-en">40-Task LIBERO Closed-Loop SR</div>
+          <div class="kpi-label lang-zh">40 任务 3D 闭环总成功率</div>
+          <div class="kpi-sub lang-en">2.95× over static SigLIP frame alignment (2,200 steps)</div>
+          <div class="kpi-sub lang-zh">静态画面对齐的 2.95 倍（仅单卡训 2,200 步）</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-num blue">0.738 <span style="font-size:0.95rem;color:var(--text-muted);">val_cos</span></div>
+          <div class="kpi-label lang-en">Held-Out Tangent Alignment</div>
+          <div class="kpi-label lang-zh">未见轨迹切向量余弦对齐度</div>
+          <div class="kpi-sub lang-en">Matches leaked 0.73 ref · Linear CKA = 0.723 · R@1 = 100%</div>
+          <div class="kpi-sub lang-zh">精准复现原图 0.73 · Linear CKA = 0.723 · 检索 R@1 = 100%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-num purple">4.39× <span style="font-size:0.95rem;color:var(--text-muted);">~1.8 ms</span></div>
+          <div class="kpi-label lang-en">Zero-Shot Speed &amp; Reflex</div>
+          <div class="kpi-label lang-zh">零样本口语调速与 2ms 反射</div>
+          <div class="kpi-sub lang-en">2.04 → 8.95 cm/s unseen adverbs · 100% Push/Pull flip</div>
+          <div class="kpi-sub lang-zh">未见副词速度拉开 4.39 倍 · 推/拉零样本反转 100%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-num red">16.7% / 0%</div>
+          <div class="kpi-label lang-en">Exposed Hard Bottlenecks</div>
+          <div class="kpi-label lang-zh">压力测试暴露的硬伤边界</div>
+          <div class="kpi-sub lang-en">16.7% on multi-step LIBERO-10 · 0% with 2 distractor blocks</div>
+          <div class="kpi-sub lang-zh">长程两步任务跌至 16.7% · 白桌多丢俩红块当场 0%</div>
+        </div>
+      </div>
+
+      <!-- Verdict Callout -->
+      <div class="verdict-box">
+        <div class="verdict-title">
+          <span class="lang-en">Executive Audit Verdict</span>
+          <span class="lang-zh">一句话审计结论（去魅版）</span>
+        </div>
+        <div class="lang-en">
+          Strip away the viral <em>“I solved JEPA / non-black-box True Intelligence”</em> hype and you find a <strong>genuinely clean, lightweight 75/100 architectural idea</strong>: keep the physical JEPA state manifold \(\mathcal{M}_z\) completely untouched by language, and align decomposed <code>SigLIP</code> text vectors solely to the <strong>physical state displacement \(\Delta z_t = z_{t+\tau} - z_t \in T_{z_t}\mathcal{M}_z\)</strong> feeding a zero-search 2 ms inverse-dynamics actor. It cleanly beats static frame-text alignment by <strong>2.95×</strong> and unlocks zero-shot velocity scaling and verb reversal—yet remains a <strong>memoryless local vector field</strong> that collapses on multi-subgoal tasks (<code>16.7%</code>) and multi-instance visual clutter (<code>0.0%</code>).
+        </div>
+        <div class="lang-zh">
+          剥掉社交媒体上 <em>“我彻底解决了 JEPA / 非黑盒真智能”</em> 的夸张包装，底层其实是一个<strong>非常干净、讨巧的 75 分工程好点子</strong>：<strong>让底层视觉-动作 JEPA 流形 \(\mathcal{M}_z\) 完全不碰文本（避免静态名词污染导致坍塌），只把正交拆解后的文本向量通过 CKA 对齐到“下一帧减当前帧”的物理状态变化量 \(\Delta z_t = z_{t+\tau} - z_t\) 上</strong>，再接 2ms 免搜索动作头直出电机动作。实测在 40 个 LIBERO 任务上确实比静态帧对齐高出近 <strong>3 倍</strong>，同房间三分支、口语调速、半空追抓换手都能跑通；但它依然是个<strong>没有记忆的局部向量场</strong>——一遇到两步长程任务就跌到 <code>16.7%</code>，双臂白桌多丢两个一样的红块更是当场 <code>0.0%</code>。
+        </div>
+      </div>
+
+    </header>
+
+    <!-- Section 1: Mechanism -->
+    <section id="mechanism">
+      <h2>
+        <span class="lang-en">1. What Did It Actually Do? (Why \(\Delta z\) Is the Real Secret)</span>
+        <span class="lang-zh">1. 他到底做了个啥？（为什么 \(\Delta z\) 才是真秘诀）</span>
+      </h2>
+      <p class="section-lead lang-en">
+        Why does naive text-to-state alignment break action world models? In frozen <code>SigLIP</code> (<code>google/siglip-base-patch16-224</code>), antonym instructions like <code>"open the drawer"</code> and <code>"close the drawer"</code> share <strong><code>+0.953</code> cosine similarity</strong> because over 95% of sentence embedding energy comes from static nouns.
+      </p>
+      <p class="section-lead lang-zh">
+        为什么直接把文本跟世界模型的“静态画面特征 \(z_t\)”对齐会翻车？因为像 <code>SigLIP</code> 这类图文对比模型天生是认物体的：<code>"open the drawer"</code> 和 <code>"close the drawer"</code> 的原始余弦相似度高达 <strong><code>+0.953</code></strong>（95% 的能量都在“抽屉”这个名词上）。硬拉静态帧不仅会把多物体空间几何拉坍塌（<code>LIBERO-Object</code> 仅 <code>6.7%</code>），反义动作更是完全分不清（反转率 <code>0%</code>）。
+      </p>
+
+      <div class="figure-card">
+        <img src="assets/00_architecture_alignment.png" alt="Architecture and Tangent-Space Alignment Diagram" onclick="openLightbox(this.src)" />
+        <div class="figcaption">
+          <span class="lang-en">Figure 2 — (a) Why static alignment collapses vs. tangent-space \(\Delta z_t\) grounding; (b) <code>Platonic INTACT</code> pipeline aligning decomposed <code>SigLIP</code> fibers to \(\Delta z_t\) for ~2 ms zero-search control.</span>
+          <span class="lang-zh">图 2 — (a) 静态对齐坍塌 vs. 切空间 \(\Delta z_t\) 对齐几何直觉；(b) <code>Platonic INTACT</code> 架构流图：正交拆解 <code>SigLIP</code> 对齐到物理变化量 \(\Delta z_t\)，实现 ~2 ms 免搜索闭环控制。</span>
+        </div>
+      </div>
+
+      <div class="arch-flow">
+        <div class="arch-step">
+          <div class="arch-step-num">Step 01 · Pure Physical Manifold</div>
+          <h4 class="lang-en">Shield \(z_t \in \mathcal{M}_z\) from Static Text</h4>
+          <h4 class="lang-zh">视觉流形完全不碰文本</h4>
+          <p class="lang-en">
+            Dual-camera RGB + proprioception encode \(z_t\) via <code>ResNet-18 + SpatialSoftmax</code>, regularized purely by physical dynamics (<code>SADL + SIGReg + ARPredictor</code>). Stop-gradient \(\mathrm{sg}(z_t)\) blocks text loss from collapsing spatial geometry.
+          </p>
+          <p class="lang-zh">
+            双视角相机与本体感知通过 <code>SADL + SIGReg</code> 纯靠物理转移训出表征 \(z_t\)，并用 \(\mathrm{sg}(z_t)\) 截断文本梯度，计算相邻状态变化量 \(\Delta z_t = z_{t+\tau} - z_t\)（天然抵消静态背景）。
+          </p>
+        </div>
+
+        <div class="arch-step">
+          <div class="arch-step-num">Step 02 · Orthogonal SigLIP Split</div>
+          <h4 class="lang-en">Separate Nouns from Action Polarity</h4>
+          <h4 class="lang-zh">正交拆解“静态名词”与“动作极性”</h4>
+          <p class="lang-en">
+            Project frozen <code>SigLIP</code> \(e(u)\) into a <strong>761-D object/spatial locus</strong> \(e_{\mathrm{locus}}(u) = (I - \Pi_{\mathcal{A}})e(u)\) and a <strong>bias-free odd-symmetric action polarity &amp; tempo fiber</strong> \(v_{\mathrm{dir}}(u), \gamma_{\mathrm{tempo}}(u)\).
+          </p>
+          <p class="lang-zh">
+            把冻结的 <code>SigLIP</code> 句向量正交拆成两半：<strong>761 维物体/空间基底</strong> \(e_{\mathrm{locus}}(u)\)（管对谁做）与<strong>无偏置奇对称极性/快慢纤维</strong> \(v_{\mathrm{dir}}(u), \gamma_{\mathrm{tempo}}(u)\)（管正反与快慢）。
+          </p>
+        </div>
+
+        <div class="arch-step">
+          <div class="arch-step-num">Step 03 · 2 ms Zero-Search Actor</div>
+          <h4 class="lang-en">Align in \(T_{z_t}\mathcal{M}_z\) &amp; Emit Motor Chunks</h4>
+          <h4 class="lang-zh">切空间 CKA 对齐 + 2ms 免搜索直出动作</h4>
+          <p class="lang-en">
+            Map language into \(\Delta z_t\) with <code>CKA + Cosine + Norm + PairDelta</code>, then feed \(\hat{m}_t\) directly into the 4-slot <code>IntentActionActor</code> \(G([z_t, \hat{m}_t, z_t \odot \hat{m}_t, A(a_{t-1})])\) without CEM planning.
+          </p>
+          <p class="lang-zh">
+            用 <code>CKA + Cosine</code> 把文本映射出的切向量 \(\hat{m}_t\) 对齐到真实 \(\Delta z_t\)：方向管干啥、长度管快慢、正负管反转，直喂 4 槽位 <code>IntentActionActor</code> 在 <code>~1.8 ms</code> 内输出 7-DoF 电机动作块。
+          </p>
+        </div>
+      </div>
+
+      <div class="math-card">
+        $$e_{\mathrm{SigLIP}}(u) = \underbrace{(I - \Pi_{\mathcal{A}})\,e(u)}_{\text{761-D Object/Spatial Locus } e_{\mathrm{locus}}(u)} \;\oplus\; \underbrace{\Pi_{\mathcal{A}}\,e(u)}_{\text{Polarity \& Tempo Subspace}}, \qquad \hat{m}_t(z_t, u) = \gamma_{\mathrm{tempo}}(u)\cdot J_\psi\big(\mathrm{sg}(z_t),\, e_{\mathrm{locus}}(u)\big)\,v_{\mathrm{dir}}(u) \in T_{z_t}\mathcal{M}_z$$
+      </div>
+    </section>
+
+    <!-- Section 2: Live 3D MuJoCo Demos -->
+    <section id="demos">
+      <h2>
+        <span class="lang-en">2. Four Live 3D MuJoCo Demonstrations (Reproduced End-to-End)</span>
+        <span class="lang-zh">2. 四个 3D MuJoCo 闭环实录 Demo（优缺点同框实测）</span>
+      </h2>
+      <p class="section-lead lang-en">
+        Every GIF below is recorded directly from closed-loop 3D MuJoCo physics rollouts using our scratch-trained policy checkpoints—zero CEM search, zero rule-based regex speed multipliers.
+      </p>
+      <p class="section-lead lang-zh">
+        以下 4 个合并动图全部由复现模型在 3D MuJoCo 物理引擎中实时闭环录制，零 CEM 规划搜索、零正则规则硬编码。
+      </p>
+
+      <div class="demo-stack">
+        <!-- Demo 1 -->
+        <div class="demo-card">
+          <div class="demo-header">
+            <h3 style="margin:0;">
+              <span class="lang-en">Demo 1 · Pixel-Identical Starting Room (<code>L1 = 0.000</code>) → 3 Divergent 3D Trajectories</span>
+              <span class="lang-zh">Demo 1 · 同一房间像素 100% 相同起点（<code>L1 = 0.000</code>）→ 纯靠 3 句英文走出 3 条轨迹</span>
+            </h3>
+            <span class="badge">LIBERO-Goal · R@1 = 100.0%</span>
+          </div>
+          <p class="lang-en" style="margin:0.2rem 0 0.4rem;color:var(--text-muted);font-size:0.92rem;">
+            From the exact same <code>demo_20/states[0]</code> initial frame: <strong>Left</strong> (<code>"put the bowl on the stove"</code>) places the black bowl onto the burner in 95 ticks; <strong>Center</strong> (<code>"turn on the stove"</code>) completely ignores the center bowl and reaches for the top-right stove knob; <strong>Right</strong> (<code>"put the bowl on the plate"</code>) places the bowl onto the front ceramic plate in 84 ticks.
+          </p>
+          <p class="lang-zh" style="margin:0.2rem 0 0.4rem;color:var(--text-muted);font-size:0.92rem;">
+            从完全相同的初始物理状态出发：<strong>左屏</strong>（<code>"put the bowl on the stove"</code>）95 步抓起黑碗放上灶台；<strong>中屏</strong>（<code>"turn on the stove"</code>）完全无视眼前的黑碗，径直伸向右上角旋钮开火；<strong>右屏</strong>（<code>"put the bowl on the plate"</code>）84 步抓碗稳稳放进前方的白盘子。
+          </p>
+          <img src="assets/03_demo1_same_room_3_fates.gif" alt="Demo 1 Same Room 3 Fates" onclick="openLightbox(this.src)" />
+        </div>
+
+        <!-- Demo 2 -->
+        <div class="demo-card">
+          <div class="demo-header">
+            <h3 style="margin:0;">
+              <span class="lang-en">Demo 2 · Zero-Shot Unseen Conversational Adverb Speed Control (<code>4.39×</code> Scaling)</span>
+              <span class="lang-zh">Demo 2 · 零样本未见口语副词连续调速（速度拉开 <code>4.39</code> 倍）</span>
+            </h3>
+            <span class="badge">2.04 → 3.57 → 8.95 cm/s</span>
+          </div>
+          <p class="lang-en" style="margin:0.2rem 0 0.4rem;color:var(--text-muted);font-size:0.92rem;">
+            Trained only on multi-stride transitions (\(\tau \in \{2,5,8\}\)), 100% unseen conversational prompts modulate \(\|\hat{m}_t\|\) continuously: <code>"carefully and gently..."</code> moves at <strong>2.04 cm/s</strong> (jerk <code>0.0717</code>), <code>"steadily, not too slow..."</code> at <strong>3.57 cm/s</strong>, and <code>"hurry, rapidly..."</code> surges to <strong>8.95 cm/s</strong>, opening the drawer in 122 ticks.
+          </p>
+          <p class="lang-zh" style="margin:0.2rem 0 0.4rem;color:var(--text-muted);font-size:0.92rem;">
+            训练时仅见过跨帧步长采样（\(\tau \in \{2,5,8\}\)），测试时输入完全没见过的口语催促/轻拿轻放指令，切向量模长 \(\|\hat{m}_t\|\) 自动连续缩放：<code>carefully and gently</code> 均速 <strong>2.04 cm/s</strong>（最平滑），<code>steadily</code> <strong>3.57 cm/s</strong>，<code>hurry, rapidly</code> 飙升至 <strong>8.95 cm/s</strong> 并率先拉开抽屉。
+          </p>
+          <img src="assets/04_demo2_voice_speed_control.gif" alt="Demo 2 Unseen Adverb Speed Control" onclick="openLightbox(this.src)" />
+        </div>
+
+        <!-- Demo 3 -->
+        <div class="demo-card two-col">
+          <div>
+            <div class="demo-header">
+              <h3 style="margin:0;">
+                <span class="lang-en">Demo 3 · In-Flight Counterfactual Motor Reversal</span>
+                <span class="lang-zh">Demo 3 · 运动途中实时切反义词当场掉头</span>
+              </h3>
+              <span class="badge">Push → Unseen Pull Back</span>
+            </div>
+            <p class="lang-en" style="color:var(--text-muted);font-size:0.93rem;">
+              Halfway through <code>"push the plate to the front of the stove"</code> (forward displacement <code>+0.213 m</code>), switching live at tick 106 to the <strong>unseen</strong> counterfactual prompt <code>"pull the plate back from the stove"</code> flips \(v_{\mathrm{dir}} \to -v_{\mathrm{dir}}\) and immediately reverses Y-axis end-effector velocity (<code>-0.122 m</code>).
+            </p>
+            <p class="lang-zh" style="color:var(--text-muted);font-size:0.93rem;">
+              机械臂正在执行 <code>"push the plate..."</code> 向前推盘子（前移 <code>+0.213 m</code>），在第 106 步实时切换为训练集从未出现过的反事实指令 <code>"pull the plate back from the stove"</code>，奇对称极性纤维立刻翻转切向量符号，机械臂当场反向往回拉（<code>-0.122 m</code>）。
+            </p>
+          </div>
+          <img src="assets/05_demo3_counterfactual_reversal.gif" alt="Demo 3 Live Counterfactual Reversal" onclick="openLightbox(this.src)" />
+        </div>
+
+        <!-- Demo 4 -->
+        <div class="demo-card">
+          <div class="demo-header">
+            <h3 style="margin:0;">
+              <span class="lang-en">Demo 4 · Dual-Arm White-Table Red-Block Handoff: Mid-Air Yank Recovery vs. Clutter Collapse</span>
+              <span class="lang-zh">Demo 4 · 同款双臂白桌红块换手：半空被拽走能实时追抓，但多丢俩红块当场 <code>0%</code></span>
+            </h3>
+            <span class="badge warn">Clean 40% · Yank 30% · Clutter 0.0%</span>
+          </div>
+          <p class="lang-en" style="margin:0.2rem 0 0.4rem;color:var(--text-muted);font-size:0.92rem;">
+            In our 3-camera 14-DoF bimanual handoff environment (trained on 28 demos): <strong>Left</strong> completes clean pick-handoff-place onto the blue pad; <strong>Center</strong> reactively chases a mid-air human yank perturbation thanks to <code>~2 ms</code> zero-search wrist-cam feedback; <strong>Right</strong> places 2 identical distractor red blocks on the white table—feature averaging immediately collapses success to <strong>0.0%</strong>.
+          </p>
+          <p class="lang-zh" style="margin:0.2rem 0 0.4rem;color:var(--text-muted);font-size:0.92rem;">
+            复现同款 3 相机（顶视 + 双腕部相机）14 自由度白桌红块双臂换手：<strong>左屏</strong>丝滑抓起红块空中换手放上蓝垫（<code>40%</code>）；<strong>中屏</strong>半空模拟人手把红块拽偏，靠 <code>~2 ms</code> 免搜索视觉反射确实能追着抓回来完成换手（<code>30%</code>）；<strong>右屏</strong>往白桌上多丢两个一模一样的干扰红块，纯视觉 SpatialSoftmax 瞬间平均坐标抓瞎，成功率直接归零（<strong>0.0%</strong>）。
+          </p>
+          <img src="assets/06_demo4_bimanual_handoff_and_limit.gif" alt="Demo 4 Bimanual Handoff and Clutter Limit" onclick="openLightbox(this.src)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 40-Task Quantitative Benchmarks -->
+    <section id="benchmarks">
+      <h2>
+        <span class="lang-en">3. Head-to-Head 40-Task Quantitative Benchmark</span>
+        <span class="lang-zh">3. 40 个 LIBERO 任务全面定量消融对比</span>
+      </h2>
+      <p class="section-lead lang-en">
+        All three models share the exact same <code>ResNet-18 + SpatialSoftmax</code> visual backbone, <code>SADL + SIGReg</code> anti-collapse regularizer, 4-slot <code>IntentActionActor</code>, batch size (128), and training budget (2,200 steps from scratch, 20 demos/task).
+      </p>
+      <p class="section-lead lang-zh">
+        三个对比模型共享完全相同的视觉骨干、<code>SADL + SIGReg</code> 防坍塌正则、4 槽位动作头、Batch Size（128）与训练步数（从头训 2,200 步，每任务 20 条演示），唯一变量是“目标意图如何接入”。
+      </p>
+
+      <div class="figure-card">
+        <img src="assets/01_cover_same_style_card.png" alt="1:1 Scorecard Reproduction" onclick="openLightbox(this.src)" />
+        <div class="figcaption">
+          <span class="lang-en">Figure 2 — 1:1 counterpart scorecard comparing Static Endpoint/Frame Alignment vs. Tangent-Bundle Grounding (<code>platonic_intact</code>) across 40 LIBERO tasks.</span>
+          <span class="lang-zh">图 2 — 1:1 同款总览对比卡：静态帧/终点对齐 vs. 物理切空间对齐（<code>platonic_intact</code>）在全部 40 个 LIBERO 任务上的实测指标。</span>
+        </div>
+      </div>
+
+      <div class="figure-card">
+        <img src="assets/02_three_panel_benchmark.png" alt="3-Panel Quantitative Benchmark" onclick="openLightbox(this.src)" />
+        <div class="figcaption">
+          <span class="lang-en">Figure 2 — Three-panel benchmark: (A) Held-out physical tangent alignment &amp; retrieval, (B) 40-task 3D MuJoCo closed-loop success rates across all 4 LIBERO suites, (C) 180-pair identical-image zero-shot motor reversal.</span>
+          <span class="lang-zh">图 2 — 三联定量复现图：(A) 未见轨迹切空间对齐度与零捷径检索，(B) 四大 LIBERO 套件 40 任务 3D 闭环成功率，(C) 180 组同画面反义指令零样本电机动作反转率。</span>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Metric / Suite</th>
+              <th class="num">Visual-Goal INTACT<br /><span style="font-weight:400;color:var(--text-muted);">(25-Step Future Image Oracle)</span></th>
+              <th class="num">Static Frame/Endpoint Align<br /><span style="font-weight:400;color:var(--text-muted);">(Static SigLIP State Align)</span></th>
+              <th class="num">Platonic INTACT<br /><span style="font-weight:400;color:var(--accent);">(Tangent \(\Delta z\) Grounding)</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>LIBERO-Spatial</strong> (10 spatial relation tasks)</td>
+              <td class="num">40.0%</td>
+              <td class="num">36.7%</td>
+              <td class="num win">63.3%</td>
+            </tr>
+            <tr>
+              <td><strong>LIBERO-Object</strong> (10 multi-object tasks)</td>
+              <td class="num">40.0%</td>
+              <td class="num fail">6.7% (collapse)</td>
+              <td class="num win">73.3% (10.9×)</td>
+            </tr>
+            <tr>
+              <td><strong>LIBERO-Goal</strong> (10 identical-room tasks)</td>
+              <td class="num win">56.7% (uses goal img)</td>
+              <td class="num">20.0%</td>
+              <td class="num win">53.3% (text only)</td>
+            </tr>
+            <tr>
+              <td><strong>LIBERO-10</strong> (10 long-horizon 2-subgoal tasks)</td>
+              <td class="num">16.7%</td>
+              <td class="num fail">6.7%</td>
+              <td class="num fail">16.7% (memoryless)</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><strong>40-Task Macro Closed-Loop SR</strong> (360 rollouts)</td>
+              <td class="num">38.3%</td>
+              <td class="num">17.5%</td>
+              <td class="num win">51.7% (2.95×)</td>
+            </tr>
+            <tr>
+              <td>Held-Out Physical Tangent Cosine (<code>val_cos</code>)</td>
+              <td class="num">0.393</td>
+              <td class="num">0.274</td>
+              <td class="num win">0.738 (ref: 0.73)</td>
+            </tr>
+            <tr>
+              <td>Held-Out Physical Tangent <code>Linear CKA</code></td>
+              <td class="num">0.279</td>
+              <td class="num">0.237</td>
+              <td class="num win">0.723 (peak 0.784)</td>
+            </tr>
+            <tr>
+              <td><code>LIBERO-Goal</code> Zero-Shortcut Text Retrieval <code>R@1</code></td>
+              <td class="num">—</td>
+              <td class="num">95.0%</td>
+              <td class="num win">100.0%</td>
+            </tr>
+            <tr>
+              <td>Zero-Shot Counterfactual Motor Reversal (180 pairs)</td>
+              <td class="num">—</td>
+              <td class="num fail">0.0% (cos +0.999)</td>
+              <td class="num win">66.7% (83.3% latent)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>
+        <span class="lang-en">Per-Category Zero-Shot Motor Reversal Breakdown (Identical Image, Opposite Verb)</span>
+        <span class="lang-zh">同画面反义词零样本电机反转细分（5 类成功，1 类词轴漂移直接 0%）</span>
+      </h3>
+      <div class="bar-list">
+        <div>
+          <div class="bar-item-top"><span><code>Push</code> ↔ <code>Pull</code></span><strong class="win">100.0% (cos -0.847)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
+        </div>
+        <div>
+          <div class="bar-item-top"><span><code>Put In</code> ↔ <code>Take Out</code></span><strong class="win">96.7% (cos -0.792)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:96.7%"></div></div>
+        </div>
+        <div>
+          <div class="bar-item-top"><span><code>Pick Up</code> ↔ <code>Put Down</code></span><strong class="win">86.7% (cos -0.650)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:86.7%"></div></div>
+        </div>
+        <div>
+          <div class="bar-item-top"><span><code>Turn On</code> ↔ <code>Turn Off</code></span><strong>63.3% (cos -0.131)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:63.3%"></div></div>
+        </div>
+        <div>
+          <div class="bar-item-top"><span><code>Move Left</code> ↔ <code>Move Right</code></span><strong>53.3% (cos -0.056)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:53.3%"></div></div>
+        </div>
+        <div>
+          <div class="bar-item-top"><span><code>Open</code> ↔ <code>Close</code> (middle drawer drift)</span><strong class="fail">0.0% (cos +0.431)</strong></div>
+          <div class="bar-track"><div class="bar-fill zero"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Limitations & Scaling -->
+    <section id="limitations">
+      <h2>
+        <span class="lang-en">4. Three Hard Structural Bottlenecks &amp; Can It Scale?</span>
+        <span class="lang-zh">4. 三个绕不开的结构性硬伤，以及这条路能 Scale 吗？</span>
+      </h2>
+      <p class="section-lead lang-en">
+        Our stress tests show clearly why claiming <em>“JEPA is solved / no longer a black box”</em> overstates what a local tangent morphism can do on its own.
+      </p>
+      <p class="section-lead lang-zh">
+        把跑出来的失败案例摊开看，就能明白为什么说 <em>“彻底解决 JEPA / 告别黑盒”</em> 属于典型的学术概念通胀：
+      </p>
+
+      <div class="limit-grid">
+        <div class="limit-card">
+          <div class="limit-tag">Bottleneck 01 · 16.7% SR</div>
+          <h4 class="lang-en">Memoryless Markov Vector Field</h4>
+          <h4 class="lang-zh">没有任务记忆（长程连招暴跌）</h4>
+          <p class="lang-en">
+            \(\hat{m}_t(z_t, u)\) depends only on the current frame \(z_t\) and previous action \(a_{t-1}\). On two-stage <code>LIBERO-10</code> tasks (<em>“put BOTH soup and sauce in the basket”</em>), mid-episode states alias once subgoal 1 finishes, dropping SR from <code>73.3%</code> to <code>16.7%</code>.
+          </p>
+          <p class="lang-zh">
+            \(\hat{m}_t(z_t, u)\) 只看当前帧算下一步。单步任务能干到 <code>73.3%</code>，但一上两步长程任务 <code>LIBERO-10</code>（先放 A 再放 B），放完第一个物体后状态混淆，成功率直接暴跌到 <code>16.7%</code>。
+          </p>
+        </div>
+
+        <div class="limit-card">
+          <div class="limit-tag">Bottleneck 02 · 0.0% Clutter SR</div>
+          <h4 class="lang-en">White-Table Servoing ≠ Grounding</h4>
+          <h4 class="lang-zh">“纯白桌单红块”魔术（抗干扰 0%）</h4>
+          <p class="lang-en">
+            The viral bimanual handoff relies on single-task <code>~2 ms</code> pure-visual reflex without pretrained VLM grounding. Adding just two identical red distractor blocks onto the white table drops success immediately from <code>40%</code> to <strong><code>0.0%</code></strong>.
+          </p>
+          <p class="lang-zh">
+            双臂空中追抓本质是不接语言的高频纯视觉条件反射。没有预训练 VLM 视觉底座做开放世界接地，往纯白桌上多丢两个一样的红块，特征一平均当场 <strong><code>0.0%</code></strong> 抓瞎。
+          </p>
+        </div>
+
+        <div class="limit-card">
+          <div class="limit-tag">Bottleneck 03 · 0.0% Open/Close</div>
+          <h4 class="lang-en">Lexical Axis Drift (Still a Black Box)</h4>
+          <h4 class="lang-zh">词向量轴漂移（底层照样是黑盒）</h4>
+          <p class="lang-en">
+            The ResNet encoder and Jacobian \(J_\psi\) remain standard black-box neural nets; only the polarity fiber is linear. Cross-noun drift on <code>"close the middle drawer"</code> in frozen <code>SigLIP</code> breaks sign inversion on <code>Open vs Close</code> (<code>0.0%</code>).
+          </p>
+          <p class="lang-zh">
+            编码器和雅可比网络 \(J_\psi\) 依然是标准黑盒神经网络，仅最后极性纤维做了无偏置线性乘积。<code>SigLIP</code> 在 <code>middle drawer</code> 上词轴稍微一漂移，开关抽屉零样本反转率直接归零（<code>0.0%</code>）。
+          </p>
+        </div>
+      </div>
+
+      <div class="scale-box">
+        <h3 style="margin-top:0;">
+          <span class="lang-en">Scaling Verdict: Great Visuomotor “Cerebellum,” Not a Standalone “Brain”</span>
+          <span class="lang-zh">Scaling 展望：不该一棍子打死——它是极好的“2ms 运动小脑”，但缺大脑和记忆</span>
+        </h3>
+        <p class="lang-en" style="margin-bottom:0;">
+          Using \(\Delta z \in T_z\mathcal{M}_z\) rather than static \(z_t\) to bridge text and fast motor control is genuinely insightful. If scaled along two axes—<strong>(1) replacing the scratch ResNet-18 with a pretrained Video/VLM visual backbone</strong> to resolve multi-instance clutter grounding, and <strong>(2) conditioning \(J_\psi\) on a causal history state \(h_{0:t}\) (Transformer/SSM memory)</strong> to break the Markov bottleneck—this tangent-space INTACT head makes an ideal <strong>2 ms reactive cerebellum beneath a VLM planner</strong>.
+        </p>
+        <p class="lang-zh" style="margin-bottom:0;">
+          抛开营销话术，<strong>“不污染底层物理 JEPA 表征，只拿变化量 \(\Delta z\) 当语言和电机之间的桥梁”本身是个很巧的好思路</strong>。单靠现在这个无记忆小网络肯定撑不起通用智能；但如果<strong>① 换上预训练视频/VLM 视觉底座</strong>解决多物体杂乱接地，<strong>② 给切向量场补上因果历史记忆 \(h_{0:t}\)</strong> 解决多步失忆，拿它当 VLM 大脑底下的 <strong>2ms 高频闭环运动小脑</strong>，其实非常有搞头。
+        </p>
+      </div>
+    </section>
+
+    <!-- Section 5: Quick Start -->
+    <section id="quickstart">
+      <h2>
+        <span class="lang-en">5. Reproduce Everything in 5 Commands</span>
+        <span class="lang-zh">5. 五行命令完整复现</span>
+      </h2>
+      <div class="code-wrap">
+        <button class="copy-btn" onclick="copyCode(this)">Copy</button>
+<pre>git clone https://github.com/vanwayplus/open_solved_jepa.git &amp;&amp; cd open_solved_jepa
+pip install -r requirements.txt
+git clone https://github.com/zju3dv/SADL.git third_party/SADL
+
+# 1. Train all 3 comparison models across 40 LIBERO tasks (~18 min on 1x GPU)
+python src/train.py --modes visual_intact,frame_align,platonic_intact --steps 2200 --batch-size 128
+
+# 2. Offline retrieval R@1, 180-pair counterfactual reversal &amp; 3D MuJoCo closed-loop rollouts
+python src/eval_offline.py &amp;&amp; MUJOCO_GL=egl python src/eval_mujoco.py --episodes-per-task 3
+
+# 3. 3-camera 14-DoF bimanual red-block handoff + mid-air yank + clutter stress test
+MUJOCO_GL=egl python src/bimanual_handoff.py</pre>
+      </div>
+    </section>
+
+    <!-- Section 6: Citation -->
+    <section id="citation">
+      <h2>
+        <span class="lang-en">6. Citation &amp; Foundational Credits</span>
+        <span class="lang-zh">6. 引用格式（BibTeX）与开源致谢</span>
+      </h2>
+      <p class="section-lead lang-en">
+        If you reference this empirical audit, benchmark analysis, or reproduction codebase, please cite <code>open_solved_jepa</code> together with the original author's foundational open-source <code>INTACT</code> and <code>SADL</code> works:
+      </p>
+      <p class="section-lead lang-zh">
+        如果本复现代码、压力测试实验或技术审计报告对你有帮助，欢迎引用本仓库，并同时引用原作者此前开源的基础工作 <code>INTACT</code> 与 <code>SADL</code>：
+      </p>
+      <div class="code-wrap">
+        <button class="copy-btn" onclick="copyCode(this)">Copy BibTeX</button>
+<pre>@misc{opensolvedjepa2026,
+  title        = {{open\_solved\_jepa}: An Unofficial 40-Task Reproduction and Empirical Audit of Tangent-Bundle Language Grounding for JEPA Action World Models},
+  author       = {{open\_solved\_jepa Contributors}},
+  year         = {2026},
+  howpublished = {\url{https://github.com/vanwayplus/open_solved_jepa}}
+}
+
+@misc{sun2026intact,
+  title         = {{INTACT}: Isomorphic Intent-to-Action Learning for Search-Free World Models},
+  author        = {Sun, Junhan and Zhao, Hao and Zhang, Guofeng},
+  year          = {2026},
+  eprint        = {2607.26056},
+  archivePrefix = {arXiv},
+  url           = {https://arxiv.org/abs/2607.26056}
+}
+
+@article{sun2026sadl,
+  title   = {{SADL}: On the Demand-Supply Geometry of Representation Collapse},
+  author  = {Sun, Junhan and Feng, Yigui and Liu, Mingzhe and Xu, Haoyan and
+             Ye, Lei and Han, Ziqi and Bai, Hanru and Zhang, Yanzhao and
+             Zhao, Hao and Zhang, Guofeng},
+  journal = {arXiv preprint arXiv:2611.21596},
+  year    = {2026}
+}</pre>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div>
+        <strong>open_solved_jepa</strong> · MIT Licensed · Built upon open-source
+        <a href="https://github.com/zju3dv/SADL" target="_blank" rel="noopener">zju3dv/SADL</a>,
+        <a href="https://github.com/zju3dv/INTACT-JEPA" target="_blank" rel="noopener">zju3dv/INTACT-JEPA</a>, and
+        <a href="https://github.com/Lifelong-Robot-Learning/LIBERO" target="_blank" rel="noopener">LIBERO</a>.
+      </div>
+    </div>
+  </footer>
+
+  <!-- Click-to-zoom Lightbox -->
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lightbox-img" src="" alt="Zoomed figure" />
+  </div>
+
+  <script>
+    function setLang(lang) {
+      document.documentElement.setAttribute('data-lang', lang);
+      document.getElementById('btn-en').classList.toggle('active', lang === 'en');
+      document.getElementById('btn-zh').classList.toggle('active', lang === 'zh');
+      try { localStorage.setItem('osj_lang', lang); } catch (e) {}
+    }
+    (function initLang() {
+      try {
+        const saved = localStorage.getItem('osj_lang');
+        if (saved === 'zh' || saved === 'en') { setLang(saved); return; }
+      } catch (e) {}
+      if ((navigator.language || '').toLowerCase().startsWith('zh')) {
+        setLang('zh');
+      }
+    })();
+
+    function openLightbox(src) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox').classList.add('open');
+    }
+    function closeLightbox() {
+      document.getElementById('lightbox').classList.remove('open');
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeLightbox();
+    });
+
+    function copyCode(btn) {
+      const text = btn.parentElement.querySelector('pre').innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        const old = btn.innerText;
+        btn.innerText = 'Copied!';
+        setTimeout(() => { btn.innerText = old; }, 1600);
+      });
+    }
+  </script>
+</body>
+</html>
