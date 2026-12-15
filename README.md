@@ -45,7 +45,7 @@
 | **Closed-Loop Latency (H200)** | `~2 ms` (`~500 Hz`) | **`1.83 ms`** eager (`545 Hz`) / **`0.48 ms`** CUDA Graph |
 | **Visual Backbone** | Small pure-VA visual encoder | `ResNet-18 + SpatialSoftmax` (dual-cam + proprio) |
 | **Language Alignment** | `siglip_cka_delta_hybrid` (`val_cos ≈ 0.73`) | **`val_cos = 0.738`**, `Linear CKA = 0.723`, `R@1 = 91.9%` (`100%` Goal) |
-| **Action Head** | Single-pass zero-search deterministic MLP (`INTACT`) | 4-slot deterministic `IntentActionActor` (1-step Gaussian+L1) |
+| **Action Head** | Single-pass zero-search deterministic MLP (`INTACT`) | **Official `INTACT` `IntentActionActor`** *(direct import from `zju3dv/SADL`, 4-slot MLP)* |
 | **Zero-Shot Unseen Speed / Reversal** | Conversational speed & antonym flip | **`4.39x`** speed (`2.04 → 8.95 cm/s`) · **`66.7%`** reversal (`0%` on `Open/Close`) |
 
 ---

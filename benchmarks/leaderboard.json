@@ -19,7 +19,7 @@
       "control_hz_eager": 545,
       "visual_backbone": "ResNet-18 + SpatialSoftmax (dual-cam + proprio)",
       "language_alignment": "Orthogonal SigLIP + Fiber-Linear Tangent Morphism (val_cos=0.738, CKA=0.723)",
-      "action_head": "4-slot deterministic IntentActionActor (1-step Gaussian+L1)"
+      "action_head": "Official INTACT IntentActionActor (direct import from zju3dv/SADL, 4-slot MLP)"
     }
   },
   "suites": {
