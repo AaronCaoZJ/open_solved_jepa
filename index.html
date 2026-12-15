@@ -696,10 +696,10 @@
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span>中文大白话 FAQ</span>
         </a>
-        <a class="btn" href="https://github.com/vanwayplus/open_solved_jepa/tree/main/results" target="_blank" rel="noopener">
+        <a class="btn" href="https://github.com/vanwayplus/open_solved_jepa/tree/main/benchmarks" target="_blank" rel="noopener">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-          <span class="lang-en">Raw JSON Metrics</span>
-          <span class="lang-zh">原始评测 JSON</span>
+          <span class="lang-en">Benchmark Suite (JSONs)</span>
+          <span class="lang-zh">独立评测榜 (benchmarks/)</span>
         </a>
       </div>
 
@@ -762,6 +762,156 @@
       </div>
 
     </header>
+
+    <!-- Section 0: Spec Replication & Official LIBERO Leaderboard -->
+    <section id="leaderboard">
+      <h2>
+        <span class="lang-en">0. Spec-by-Spec Replication &amp; Official 40-Task <code>LIBERO</code> Leaderboard</span>
+        <span class="lang-zh">0. 原版规格 1:1 对齐表 &amp; 公认 40 任务 <code>LIBERO</code> 学术界总榜</span>
+      </h2>
+      <p class="section-lead lang-en">
+        Our reproduction matches the leaked lightweight budget (<code>15.29M</code> trainable / <code>1.83 ms</code> eager, <code>0.48 ms</code> CUDA Graph) and is benchmarked across all 4 official <code>LIBERO</code> suites (both <strong>20-shot</strong> and <strong>10-shot</strong>) alongside published paper baselines. All reproducible JSONs live in <a href="https://github.com/vanwayplus/open_solved_jepa/tree/main/benchmarks" target="_blank" rel="noopener"><code>benchmarks/</code></a>.
+      </p>
+      <p class="section-lead lang-zh">
+        本复现严格对齐原帖的轻量级规格（<code>15.29M</code> 可训练参数 / 单步 <code>1.83 ms</code>，CUDA Graph <code>0.48 ms</code>），并在官方全部 4 个 <code>LIBERO</code> 套件（含 <strong>20-shot</strong> 与 <strong>10-shot 少样本</strong>）上与学术界已发表 Baseline 同台对比。全部可复现 JSON 位于 <a href="https://github.com/vanwayplus/open_solved_jepa/tree/main/benchmarks" target="_blank" rel="noopener"><code>benchmarks/</code></a>。
+      </p>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Spec / Module</th>
+              <th class="num">Leaked Original Ref<br /><span style="font-weight:400;color:var(--text-muted);">(Unpublished)</span></th>
+              <th class="num">Our <code>V0</code> Reproduction<br /><span style="font-weight:400;color:var(--accent);">(<code>src/</code>)</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Parameters</strong></td>
+              <td class="num">~18M</td>
+              <td class="num win">15.29M <span style="font-weight:400;color:var(--text-muted);">(10.28M active at inference)</span></td>
+            </tr>
+            <tr>
+              <td><strong>Closed-Loop Latency (H200)</strong></td>
+              <td class="num">~2 ms (~500 Hz)</td>
+              <td class="num win">1.83 ms eager (545 Hz) · 0.48 ms CUDA Graph</td>
+            </tr>
+            <tr>
+              <td><strong>Visual Backbone</strong></td>
+              <td class="num">Small pure-VA encoder</td>
+              <td class="num">ResNet-18 + SpatialSoftmax (dual-cam)</td>
+            </tr>
+            <tr>
+              <td><strong>Language Alignment</strong></td>
+              <td class="num"><code>siglip_cka_delta_hybrid</code> (<code>val_cos ≈ 0.73</code>)</td>
+              <td class="num win"><code>val_cos = 0.738</code> · <code>CKA = 0.723</code> · <code>R@1 = 91.9%</code></td>
+            </tr>
+            <tr>
+              <td><strong>Action Head</strong></td>
+              <td class="num">1-pass det. zero-search MLP (INTACT)</td>
+              <td class="num">4-slot deterministic <code>IntentActionActor</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Model / Protocol</th>
+              <th class="num">Demos/Task</th>
+              <th class="num">Params</th>
+              <th class="num">Latency</th>
+              <th class="num">Spatial</th>
+              <th class="num">Object</th>
+              <th class="num">Goal</th>
+              <th class="num">LIBERO-10</th>
+              <th class="num">40-Task Avg</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>OpenVLA-OFT</strong> <span style="color:var(--text-muted);">(published ref)</span></td>
+              <td class="num">50</td>
+              <td class="num">7B</td>
+              <td class="num">~30 ms</td>
+              <td class="num">97.5%</td>
+              <td class="num">98.1%</td>
+              <td class="num">96.8%</td>
+              <td class="num">96.0%</td>
+              <td class="num"><strong>97.1%</strong></td>
+            </tr>
+            <tr>
+              <td><strong>&pi;0 / &pi;0.5</strong> <span style="color:var(--text-muted);">(published ref)</span></td>
+              <td class="num">50</td>
+              <td class="num">~3B</td>
+              <td class="num">~60 ms</td>
+              <td class="num">~96%+</td>
+              <td class="num">~97%+</td>
+              <td class="num">~95%+</td>
+              <td class="num">~94%+</td>
+              <td class="num"><strong>~95.5%+</strong></td>
+            </tr>
+            <tr>
+              <td><strong>OpenVLA</strong> <span style="color:var(--text-muted);">(published ref)</span></td>
+              <td class="num">50</td>
+              <td class="num">7B</td>
+              <td class="num">~150 ms</td>
+              <td class="num">84.7%</td>
+              <td class="num">88.4%</td>
+              <td class="num">79.2%</td>
+              <td class="num">53.7%</td>
+              <td class="num"><strong>76.5%</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Octo</strong> <span style="color:var(--text-muted);">(published ref)</span></td>
+              <td class="num">50</td>
+              <td class="num">93M</td>
+              <td class="num">~20 ms</td>
+              <td class="num">78.9%</td>
+              <td class="num">85.7%</td>
+              <td class="num">84.6%</td>
+              <td class="num">51.1%</td>
+              <td class="num"><strong>75.1%</strong></td>
+            </tr>
+            <tr>
+              <td><strong>Diffusion Policy</strong> <span style="color:var(--text-muted);">(published ref)</span></td>
+              <td class="num">50</td>
+              <td class="num">~25M</td>
+              <td class="num">~50 ms</td>
+              <td class="num">78.2%</td>
+              <td class="num">85.6%</td>
+              <td class="num">74.0%</td>
+              <td class="num">48.5%</td>
+              <td class="num"><strong>71.6%</strong></td>
+            </tr>
+            <tr class="highlight-row">
+              <td><strong><code>V0</code> · Platonic INTACT (20-shot)</strong></td>
+              <td class="num">20</td>
+              <td class="num">15.29M</td>
+              <td class="num win">1.83 ms</td>
+              <td class="num win">63.3%</td>
+              <td class="num win">73.3%</td>
+              <td class="num">53.3%</td>
+              <td class="num">16.7%</td>
+              <td class="num win">51.7%</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><strong><code>V0</code> · Platonic INTACT (10-shot)</strong></td>
+              <td class="num">10</td>
+              <td class="num">15.29M</td>
+              <td class="num win">1.83 ms</td>
+              <td class="num win">70.0%</td>
+              <td class="num win">73.3%</td>
+              <td class="num win">66.7%</td>
+              <td class="num">20.0%</td>
+              <td class="num win">57.5%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
     <!-- Section 1: Mechanism -->
     <section id="mechanism">

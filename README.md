@@ -13,7 +13,7 @@
 <p>
   <a href="docs/TECHNICAL_REPORT.md"><img src="assets/badges/report_en.svg" height="24" alt="English Technical Report"></a>
   <a href="docs/FAQ_CN.md"><img src="assets/badges/faq_cn.svg" height="24" alt="中文大白话解读 & FAQ"></a>
-  <a href="results/"><img src="assets/badges/benchmarks.svg" height="24" alt="Benchmark JSONs"></a>
+  <a href="benchmarks/"><img src="assets/badges/benchmarks.svg" height="24" alt="Benchmark Suite & Leaderboard JSONs"></a>
 </p>
 
 </div>
@@ -23,25 +23,54 @@
 > - **EN**: This repository is **NOT the original author's official code release** and is unaffiliated with Junhan Sun ([@DavidSunok47 on X](https://x.com/DavidSunok47)). Following the viral Dec 13, 2026 X post (*"I have completely solved JEPA. A new era—the multimodal era—is coming. I will open-source it."* — see [@DavidSunok47](https://x.com/DavidSunok47) and quote thread [@HaoZhang623](https://x.com/HaoZhang623)), for which official code/paper have not yet been published, **this repository is strictly an independent community reproduction and stress-test version** reconstructed from leaked plots and the author's prior open-source [SADL](https://github.com/zju3dv/SADL) / [INTACT-JEPA](https://github.com/zju3dv/INTACT-JEPA) primitives.
 > - **中文**：本仓库**不是原作者官方开源版本**，仅为**第三方独立复现与压力测试版本**。针对 X 热帖（[@DavidSunok47](https://x.com/DavidSunok47) 与转述帖 [@HaoZhang623](https://x.com/HaoZhang623)），因官方尚未发布论文与代码，本项目仅基于流传实验截图与作者过往开源的 `SADL` / `INTACT-JEPA` 组件进行机制重建与实测验证。
 
-An independent, zero-search PyTorch & 3D MuJoCo reproduction and stress-test audit of **Tangent-Bundle Language Grounding for JEPA Action World Models** across all **40 `LIBERO` 3D manipulation tasks** (`LIBERO-Spatial`, `LIBERO-Object`, `LIBERO-Goal`, `LIBERO-10`, 360 live closed-loop rollouts) plus a **3-camera Bimanual Red-Block Handoff & Clutter Stress Test**.
+---
 
-Built upon the official open-source [zju3dv/SADL](https://github.com/zju3dv/SADL) and [zju3dv/INTACT-JEPA](https://github.com/zju3dv/INTACT-JEPA) primitives (`SIGReg`, `CanonicalCapacityMatching`, `ARPredictor`, and 4-slot `IntentActionActor`), paired with frozen `google/siglip-base-patch16-224` text embeddings.
+## Contents / 目录
+
+1. [Spec-by-Spec Replication Table (`Leaked Original` vs. `Our V0 Reproduction`)](#1-spec-by-spec-replication-table-leaked-original-vs-our-v0-reproduction)
+2. [Standalone Benchmark Suite (`benchmarks/`): Official 40-Task `LIBERO` vs. Published Baselines](#2-standalone-benchmark-suite-benchmarks-official-40-task-libero-vs-published-baselines)
+3. [Core Mechanism & Alignment Architecture (De-Hyped)](#3-core-mechanism--alignment-architecture-de-hyped)
+4. [Live 3D MuJoCo Demonstrations](#4-live-3d-mujoco-demonstrations)
+5. [Internal Ablations & Three Hard Structural Limitations](#5-internal-ablations--three-hard-structural-limitations)
+6. [Repository Structure & Quick Start](#6-repository-structure--quick-start)
+7. [Citation & License](#7-citation--license)
 
 ---
 
-## TL;DR: What Actually Works vs. What Is Overhyped
+## 1. Spec-by-Spec Replication Table (`Leaked Original` vs. `Our V0 Reproduction`)
 
-| Claim / Capability | Our Empirical Verdict | Key Numbers |
+| Spec / Module | Leaked Original *(unpublished ref)* | **Our `V0` Reproduction** (`src/`) |
 | --- | --- | --- |
-| **Aligning text to $\Delta z$ instead of static $z_t$** | **Works cleanly** | **`51.7%` vs. `17.5%`** 40-task closed-loop SR (**`2.95x`**), `val_cos = 0.738` (leaked ref: `0.73`), `CKA = 0.723` |
-| **Same starting frame $\rightarrow$ 3 divergent tasks** | **Verified in 3D MuJoCo** | `100.0%` zero-shortcut retrieval `R@1` on `LIBERO-Goal`; 3 distinct closed-loop trajectories from `L1 = 0.000` identical room |
-| **Zero-shot conversational speed & verb reversal** | **Partially verified** | **`4.39x`** zero-shot speed scaling (`2.04` $\rightarrow$ `8.95 cm/s`); **`86%–100%`** reversal on `Push/Pull`, `In/Out`, `Up/Down`, **but `0%` on `Open/Close`** |
-| **Mid-air human perturbation recovery (`~2 ms`)** | **Verified (visual reflex)** | Zero-search actor (`~1.8 ms`/step, no CEM) recovers mid-air yanks (`30%` vs `40%` clean SR in 28 demos) |
-| ***"Solved JEPA / True Non-Black-Box Intelligence"*** | **Overhyped** | **`16.7%`** on multi-step `LIBERO-10` (memoryless Markov policy) and **`0.0%`** when 2 identical red distractor blocks are placed on the white table |
+| **Parameters** | `~18M` | **`15.29M`** trainable *(10.28M active at inference)* |
+| **Closed-Loop Latency (H200)** | `~2 ms` (`~500 Hz`) | **`1.83 ms`** eager (`545 Hz`) / **`0.48 ms`** CUDA Graph |
+| **Visual Backbone** | Small pure-VA visual encoder | `ResNet-18 + SpatialSoftmax` (dual-cam + proprio) |
+| **Language Alignment** | `siglip_cka_delta_hybrid` (`val_cos ≈ 0.73`) | **`val_cos = 0.738`**, `Linear CKA = 0.723`, `R@1 = 91.9%` (`100%` Goal) |
+| **Action Head** | Single-pass zero-search deterministic MLP (`INTACT`) | 4-slot deterministic `IntentActionActor` (1-step Gaussian+L1) |
+| **Zero-Shot Unseen Speed / Reversal** | Conversational speed & antonym flip | **`4.39x`** speed (`2.04 → 8.95 cm/s`) · **`66.7%`** reversal (`0%` on `Open/Close`) |
 
 ---
 
-## Core Mechanism & Alignment Architecture (De-Hyped)
+## 2. Standalone Benchmark Suite (`benchmarks/`): Official 40-Task `LIBERO` vs. Published Baselines
+
+All structured benchmark JSONs, evaluation protocols, and the unified machine-readable leaderboard live in the dedicated **[`benchmarks/`](benchmarks/)** directory ([`benchmarks/README.md`](benchmarks/README.md) · [`benchmarks/leaderboard.json`](benchmarks/leaderboard.json)). Every JSON is directly reproducible via [`src/`](src/).
+
+| Model / Protocol | Train Demos/Task | Params | Latency | `LIBERO-Spatial` | `LIBERO-Object` | `LIBERO-Goal` | `LIBERO-10` (Long) | **40-Task Macro Avg** |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`OpenVLA-OFT`** *(published ref)* | Full (50) | 7B | ~25–40 ms | 97.5% | 98.1% | 96.8% | 96.0% | **97.1%** |
+| **`π0 / π0.5`** *(published ref)* | Full (50) | ~3B | ~50–100 ms | ~96%+ | ~97%+ | ~95%+ | ~94%+ | **~95.5%+** |
+| **`OpenVLA`** *(published ref)* | Full (50) | 7B | ~150–200 ms | 84.7% | 88.4% | 79.2% | 53.7% | **76.5%** |
+| **`Octo`** *(published ref)* | Full (50) | 93M | ~15–25 ms | 78.9% | 85.7% | 84.6% | 51.1% | **75.1%** |
+| **`Diffusion Policy`** *(published ref)* | Full (50) | ~25M | ~40–60 ms | 78.2% | 85.6% | 74.0% | 48.5% | **71.6%** |
+| **`V0`: `Platonic INTACT` (20-shot)** (`src/`) | **20-shot** | `15.29M` | **`1.83 ms`** | **63.3%** | **73.3%** | 53.3% | **16.7%** | **51.7%** |
+| **`V0`: `Platonic INTACT` (10-shot)** (`src/`) | **10-shot** *(few-shot)* | `15.29M` | **`1.83 ms`** | **70.0%** | **73.3%** | **66.7%** | **20.0%** | **57.5%** |
+| `Visual-Goal INTACT` *(25-step image oracle)* | 20-shot | `12.46M` | ~1.8 ms | 40.0% | 40.0% | 56.7% | 16.7% | 38.3% |
+| `Static Frame/Endpoint Align` *(ablation)* | 20-shot | `13.51M` | ~1.8 ms | 36.7% | 6.7% | 20.0% | 6.7% | 17.5% |
+
+> **Empirical Verdict**: Tangent-space alignment (`51.7%` at 20-shot, `57.5%` at 10-shot) decisively beats static frame alignment (`17.5%`, **`2.95x`**) while running at **`1.83 ms` (`545 Hz`)** on a `15.29M` model—yet still trails pretrained 7B VLAs (`76.5%–97.1%`) and collapses on multi-step `LIBERO-10` (`16.7%–20.0%`) due to its memoryless Markov structure.
+
+---
+
+## 3. Core Mechanism & Alignment Architecture (De-Hyped)
 
 <p align="center">
   <img src="assets/00_architecture_alignment.png" width="100%" alt="Architecture & Tangent-Space Alignment Pipeline">
@@ -56,11 +85,11 @@ Instead, `platonic_intact` keeps the visual-motor latent manifold $\mathcal{M}_z
 
 $$\hat{m}_t(z_t, u) = \gamma_{\mathrm{tempo}}(u)\cdot J_\psi\big(\mathrm{sg}(z_t),\, e_{\mathrm{locus}}(u)\big)\,v_{\mathrm{dir}}(u)$$
 
-3. **Zero-Search 2 ms Execution**: feed $\hat{m}_t$ directly into the 4-slot `IntentActionActor` $G([z_t, \hat{m}_t, z_t \odot \hat{m}_t, A(a_{t-1})])$ trained with `Linear CKA + Cosine + Norm + Pairwise Delta` hybrid tangent loss.
+3. **Zero-Search `1.83 ms` Execution**: feed $\hat{m}_t$ directly into the 4-slot `IntentActionActor` $G([z_t, \hat{m}_t, z_t \odot \hat{m}_t, A(a_{t-1})])$ trained with `Linear CKA + Cosine + Norm + Pairwise Delta` hybrid tangent loss.
 
 ---
 
-## Live 3D MuJoCo Demonstrations
+## 4. Live 3D MuJoCo Demonstrations
 
 ### 1. Pixel-Identical Starting Room (`L1 diff = 0.000`) $\rightarrow$ 3 Divergent 3D Trajectories from Pure Text
 <p align="center">
@@ -84,7 +113,7 @@ $$\hat{m}_t(z_t, u) = \gamma_{\mathrm{tempo}}(u)\cdot J_\psi\big(\mathrm{sg}(z_t
 
 ---
 
-## Head-to-Head Benchmark Summary (40 `LIBERO` Tasks)
+## 5. Internal Ablations & Three Hard Structural Limitations
 
 <p align="center">
   <img src="assets/01_cover_same_style_card.png" width="100%" alt="1:1 Scorecard Reproduction">
@@ -94,65 +123,52 @@ $$\hat{m}_t(z_t, u) = \gamma_{\mathrm{tempo}}(u)\cdot J_\psi\big(\mathrm{sg}(z_t
   <img src="assets/02_three_panel_benchmark.png" width="100%" alt="3-Panel Quantitative Benchmark">
 </p>
 
-| Metric | `Visual-Goal INTACT` (25-Step Visual Subgoal Oracle, No Text) | `Static Frame/Endpoint Align` (Static `SigLIP` State Alignment) | `Platonic INTACT` (`siglip_cka_delta_hybrid` in $T_z\mathcal{M}_z$) |
-| --- | :---: | :---: | :---: |
-| **`LIBERO-Spatial` (10 tasks)** | 40.0% | 36.7% | **63.3%** |
-| **`LIBERO-Object` (10 tasks)** | 40.0% | 6.7% *(multi-object collapse)* | **73.3%** (**10.9x**) |
-| **`LIBERO-Goal` (10 tasks, identical room)** | **56.7%** *(needs future frames)* | 20.0% | **53.3%** *(text only)* |
-| **`LIBERO-10` (10 long-horizon dual-subgoal tasks)** | 16.7% | 6.7% | **16.7%** |
-| **40-Task Macro Closed-Loop SR (360 rollouts)** | 38.3% | 17.5% | **51.7%** (**2.95x baseline**) |
-| **Held-Out Physical Tangent Cosine (`val_cos`)** | 0.393 | 0.274 | **0.738** *(leaked ref: `0.73`)* |
-| **Held-Out Physical Tangent `Linear CKA`** | 0.279 | 0.237 | **0.723** *(peak `0.784`)* |
-| **`LIBERO-Goal` Zero-Shortcut Text Retrieval `R@1`** | — | 95.0% | **100.0%** |
-| **Zero-Shot Counterfactual Motor Reversal (180 pairs)** | — | 0.0% *(action cos `+0.999`)* | **66.7%** *(83.3% latent flip)* |
-
----
-
-## Three Hard Structural Limitations
-
+**Three Hard Structural Limitations**:
 1. **Memoryless Markov Bottleneck (`16.7%` on `LIBERO-10`)**: $\hat{m}_t$ is a purely reactive vector field over $(z_t, a_{t-1})$ with no task-history state. Multi-subgoal instructions (`"put BOTH A and B in the basket"`) alias once subgoal A finishes.
 2. **Lexical Axis Drift (`0%` on `Open vs Close`)**: Zero-shot sign reversal depends on linear verb-polarity axes in frozen `SigLIP`. Cross-noun drift on `"middle drawer"` collapses `Open vs Close` reversal to `0%`, while the other 5 antonym pairs hit `53%–100%`. The encoder and Jacobian $J_\psi$ remain standard neural black boxes.
 3. **Clean White-Table Servoing $\neq$ Open-World Grounding (`0%` under Clutter)**: Single-task dual-arm handoff relies on high-frequency (`~2 ms`) pure-visual reflex without pretrained VLM object grounding—tossing two identical red distractor blocks onto the white table immediately drops success to **`0.0%`**.
 
 ---
 
-## Repository Structure
+## 6. Repository Structure & Quick Start
 
 ```text
 open_solved_jepa/
-├── assets/                     # Architecture diagram, benchmark plots, and 4 merged 3D MuJoCo GIFs
+├── benchmarks/                     # Standalone Benchmark Suite & Machine-Readable Leaderboard
+│   ├── README.md                   # Spec replication table + LIBERO 20-shot/10-shot vs baselines
+│   ├── leaderboard.json            # Unified machine-readable JSON across all suites
+│   ├── 01_libero_40/               # Published baselines + V0 20-shot & 10-shot closed-loop JSONs
+│   ├── 02_unseen_language/         # 180-pair counterfactual reversal, R@1 & live demos JSONs
+│   └── 03_bimanual_stress_test/    # Bimanual handoff, mid-air yank & clutter JSON
+├── assets/                         # Architecture diagram, benchmark plots, and 4 merged 3D MuJoCo GIFs
 ├── docs/
-│   ├── TECHNICAL_REPORT.md     # Full English mathematical & empirical audit blog/report
-│   └── FAQ_CN.md               # Plain-language Chinese blog/Q&A summary (大白话拆解)
-├── results/                    # Raw evaluation metrics (40-task LIBERO + bimanual stress test)
-│   ├── offline_eval.json
-│   ├── mujoco_closedloop.json
-│   ├── demos_metrics.json
-│   └── bimanual_metrics.json
+│   ├── TECHNICAL_REPORT.md         # Full English mathematical & empirical audit report
+│   └── FAQ_CN.md                   # Plain-language Chinese blog/Q&A summary (大白话拆解)
+├── results/                        # Raw evaluation JSONs mirrored into benchmarks/
 ├── src/
-│   ├── cka_losses.py           # Linear CKA, tangent hybrid loss, and official SADL + SIGReg wrapper
-│   ├── models.py               # DualViewSpatialEncoder, TangentBundleMorphism, UnifiedPlatonicJEPA
-│   ├── dataset.py              # 4-suite multi-stride LIBERO loader + orthogonal SigLIP subspace builder
-│   ├── train.py                # Unified trainer for visual_intact, frame_align, and platonic_intact
-│   ├── eval_offline.py         # Held-out alignment, retrieval R@1, 180-pair reversal, unseen adverbs
-│   ├── eval_mujoco.py          # Live 40-task 3D MuJoCo closed-loop rollout & GIF recorder
-│   ├── bimanual_handoff.py     # 3-camera 14-DoF red-block handoff + mid-air yank + clutter test
-│   ├── plot_results.py         # 3-panel benchmark & convergence plotter
+│   ├── cka_losses.py               # Linear CKA, tangent hybrid loss, and official SADL + SIGReg wrapper
+│   ├── models.py                   # DualViewSpatialEncoder, TangentBundleMorphism, UnifiedPlatonicJEPA
+│   ├── dataset.py                  # 4-suite multi-stride LIBERO loader + orthogonal SigLIP subspace builder
+│   ├── train.py                    # Unified trainer for visual_intact, frame_align, and platonic_intact
+│   ├── eval_offline.py             # Held-out alignment, retrieval R@1, 180-pair reversal, unseen adverbs
+│   ├── eval_mujoco.py              # Live 40-task 3D MuJoCo closed-loop rollout & GIF recorder
+│   ├── bimanual_handoff.py         # 3-camera 14-DoF red-block handoff + mid-air yank + clutter test
+│   ├── plot_results.py             # 3-panel benchmark & convergence plotter
 │   ├── render_architecture_diagram.py
 │   └── render_same_style_card.py
+├── index.html                      # Bilingual GitHub Pages project blog
 └── requirements.txt
 ```
-
----
-
-## Quick Start
 
 ```bash
 pip install -r requirements.txt
 git clone https://github.com/zju3dv/SADL.git third_party/SADL
 
-# 1. Train all 3 comparison models across 40 LIBERO tasks (~18 min on 1x H200/A100)
-python src/train.py --modes visual_intact,frame_align,platonic_intact --steps 2200 --batch-size 128
+# 1. Train all 3 comparison models across 40 LIBERO tasks (20-shot, ~18 min on 1x H200/A100)
+python src/train.py --modes visual_intact,frame_align,platonic_intact --train-demos 20 --steps 2200 --batch-size 128
+
+# 1b. Optional: 10-Shot Few-Shot LIBERO training (ONLY 10 demos/task)
+python src/train.py --modes platonic_intact --train-demos 10 --steps 2200 --batch-size 128 --out-dir ./runs_10shot
 
 # 2. Run offline cross-modal retrieval, 180-pair counterfactual reversal, and unseen adverb evaluation
 python src/eval_offline.py
@@ -166,9 +182,9 @@ MUJOCO_GL=egl python src/bimanual_handoff.py
 
 ---
 
-## Citation
+## 7. Citation & License
 
-If you find this open reproduction, empirical audit, or stress-test codebase helpful, please cite this repository alongside the foundational open-source `INTACT` and `SADL` works that our implementation builds upon:
+If you find this open reproduction, benchmark suite, or empirical audit helpful, please cite this repository alongside the foundational open-source `INTACT` and `SADL` works that our implementation builds upon:
 
 ```bibtex
 @misc{opensolvedjepa2026,
@@ -197,6 +213,4 @@ If you find this open reproduction, empirical audit, or stress-test codebase hel
 }
 ```
 
-## License
-
-MIT License. Built on top of MIT-licensed [zju3dv/SADL](https://github.com/zju3dv/SADL), [zju3dv/INTACT-JEPA](https://github.com/zju3dv/INTACT-JEPA), and [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO).
+**License**: MIT License. Built on top of MIT-licensed [zju3dv/SADL](https://github.com/zju3dv/SADL), [zju3dv/INTACT-JEPA](https://github.com/zju3dv/INTACT-JEPA), and [LIBERO](https://github.com/Lifelong-Robot-Learning/LIBERO).
