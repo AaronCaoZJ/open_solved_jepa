@@ -78,18 +78,18 @@ All structured benchmark JSONs, evaluation protocols, and the unified machine-re
   <img src="assets/00_architecture_alignment.png" width="100%" alt="Architecture & Tangent-Space Alignment Pipeline">
 </p>
 
-In raw `SigLIP` text space, antonym commands (`"open the drawer"` vs. `"close the drawer"`) have **`+0.953` cosine similarity** because `>95%` of the embedding energy comes from static nouns. Pulling static JEPA states $z_t$ toward sentence vectors (**Static Frame/Endpoint Alignment**) collapses multi-object geometry (`6.7%` on `LIBERO-Object`) and yields **`0.0%` action reversal**.
+In raw `SigLIP` text space, antonym commands (`"open the drawer"` vs. `"close the drawer"`) have **`+0.953` cosine similarity** because `>95%` of the embedding energy comes from static nouns. Pulling static JEPA states $`z_t`$ toward sentence vectors (**Static Frame/Endpoint Alignment**) collapses multi-object geometry (`6.7%` on `LIBERO-Object`) and yields **`0.0%` action reversal**.
 
-Instead, `platonic_intact` keeps the visual-motor latent manifold $\mathcal{M}_z$ pure (`SADL + SIGReg` + `ARPredictor` + `IntentActionActor`, with stop-gradient $\mathrm{sg}(z_t)$ blocking static text collapse) and aligns language solely to the **physical state displacement** $\Delta z_t = z_{t+\tau} - z_t \in T_{z_t}\mathcal{M}_z$ :
+Instead, `platonic_intact` keeps the visual-motor latent manifold $`\mathcal{M}_z`$ pure (`SADL + SIGReg` + `ARPredictor` + `IntentActionActor`, with stop-gradient $`\mathrm{sg}(z_t)`$ blocking static text collapse) and aligns language solely to the **physical state displacement** $`\Delta z_t = z_{t+\tau} - z_t \in T_{z_t}\mathcal{M}_z`$ :
 
-1. **Orthogonal SigLIP Decomposition**: split frozen `SigLIP` $e(u)$ into a **761-D object/spatial locus** $e_{\mathrm{locus}}(u) = (I - \Pi_{\mathcal{A}})e(u)$ and a **bias-free odd-symmetric polarity & tempo fiber** $v_{\mathrm{dir}}(u)$.
+1. **Orthogonal SigLIP Decomposition**: split frozen `SigLIP` $`e(u)`$ into a **761-D object/spatial locus** $`e_{\mathrm{locus}}(u) = (I - \Pi_{\mathcal{A}})e(u)`$ and a **bias-free odd-symmetric polarity & tempo fiber** $`v_{\mathrm{dir}}(u)`$.
 2. **Fiber-Linear Tangent-Bundle Morphism**:
 
-$$
+```math
 \hat{m}_t(z_t, u) = \gamma_{\mathrm{tempo}}(u)\cdot J_\psi\big(\mathrm{sg}(z_t),\, e_{\mathrm{locus}}(u)\big)\,v_{\mathrm{dir}}(u)
-$$
+```
 
-3. **Zero-Search `1.83 ms` Execution**: feed $\hat{m}_t$ directly into the official 4-slot `IntentActionActor` $G([z_t, \hat{m}_t, z_t \odot \hat{m}_t, A(a_{t-1})])$ trained with `Linear CKA + Cosine + Norm + Pairwise Delta` hybrid tangent loss.
+3. **Zero-Search `1.83 ms` Execution**: feed $`\hat{m}_t`$ directly into the official 4-slot `IntentActionActor` $`G([z_t, \hat{m}_t, z_t \odot \hat{m}_t, A(a_{t-1})])`$ trained with `Linear CKA + Cosine + Norm + Pairwise Delta` hybrid tangent loss.
 
 ---
 
@@ -128,8 +128,8 @@ $$
 </p>
 
 **Three Hard Structural Limitations**:
-1. **Memoryless Markov Bottleneck (`16.7%` on `LIBERO-10`)**: $\hat{m}_t$ is a purely reactive vector field over $(z_t, a_{t-1})$ with no task-history state. Multi-subgoal instructions (`"put BOTH A and B in the basket"`) alias once subgoal A finishes.
-2. **Lexical Axis Drift (`0%` on `Open vs Close`)**: Zero-shot sign reversal depends on linear verb-polarity axes in frozen `SigLIP`. Cross-noun drift on `"middle drawer"` collapses `Open vs Close` reversal to `0%`, while the other 5 antonym pairs hit `53%–100%`. The encoder and Jacobian $J_\psi$ remain standard neural black boxes.
+1. **Memoryless Markov Bottleneck (`16.7%` on `LIBERO-10`)**: $`\hat{m}_t`$ is a purely reactive vector field over $`(z_t, a_{t-1})`$ with no task-history state. Multi-subgoal instructions (`"put BOTH A and B in the basket"`) alias once subgoal A finishes.
+2. **Lexical Axis Drift (`0%` on `Open vs Close`)**: Zero-shot sign reversal depends on linear verb-polarity axes in frozen `SigLIP`. Cross-noun drift on `"middle drawer"` collapses `Open vs Close` reversal to `0%`, while the other 5 antonym pairs hit `53%–100%`. The encoder and Jacobian $`J_\psi`$ remain standard neural black boxes.
 3. **Clean White-Table Servoing ≠ Open-World Grounding (`0%` under Clutter)**: Single-task dual-arm handoff relies on high-frequency (`~2 ms`) pure-visual reflex without pretrained VLM object grounding—tossing two identical red distractor blocks onto the white table immediately drops success to **`0.0%`**.
 
 ---
