@@ -12,8 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"
-    onload="renderMathInElement(document.body, {delimiters: [{left: '$$', right: '$$', display: true}, {left: '\\(', right: '\\)', display: false}]});"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 
   <style>
     :root {
@@ -911,6 +910,19 @@
           </tbody>
         </table>
       </div>
+
+      <div class="verdict-box" style="margin-top:1.1rem;">
+        <div class="verdict-title">
+          <span class="lang-en">Forensic Finding · Why Did 10-Shot (<code>57.5%</code>) Outperform 20-Shot (<code>51.7%</code>)?</span>
+          <span class="lang-zh">诊断发现 · 为什么 10-shot（<code>57.5%</code>）反而高过 20-shot（<code>51.7%</code>）？</span>
+        </div>
+        <div class="lang-en">
+          Inspecting both saved checkpoints (<a href="https://github.com/vanwayplus/open_solved_jepa/blob/main/benchmarks/01_libero_40/shot_ablation_bn_forensics.json" target="_blank" rel="noopener"><code>shot_ablation_bn_forensics.json</code></a>) uncovers a subtle multi-task instability in official <code>SADL</code>'s <code>BatchNorm1d</code> projector: both runs trained for the same fixed <code>2,200</code> steps (<code>2×</code> more epochs for 10-shot). Under 40-task heterogeneity (800 demos), 1 of 256 channels spiked <strong><code>10×</code></strong> in <code>running_var</code> (<code>0.243</code> vs median <code>0.024</code>) near step 2,000 when cosine LR was nearly zero—collapsing eval feature effective rank from <code>38.3</code> to <strong><code>2.11</code></strong> and diluting temporal \(\Delta z\) energy by <strong><code>9.8×</code></strong>. Across individual tasks, 20-shot still won slightly more tasks (<code>11</code> vs <code>10</code>, <code>19</code> tied). Swapping <code>BatchNorm1d</code> for <code>LayerNorm</code> / EMA weights prevents this late-training spike.
+        </div>
+        <div class="lang-zh">
+          拆解两个已保存权重的奇异值与 BN 统计量（<a href="https://github.com/vanwayplus/open_solved_jepa/blob/main/benchmarks/01_libero_40/shot_ablation_bn_forensics.json" target="_blank" rel="noopener"><code>shot_ablation_bn_forensics.json</code></a>），发现真凶是官方 <code>SADL</code> 投影头里的 <code>BatchNorm1d</code> 在 40 任务多场景混训下的末期尖峰：两次训练均固定 <code>2,200</code> 步（10-shot 多刷了一倍 Epoch），20-shot 在第 2,000 步学习率几乎归零时，某 1 个通道的 <code>running_var</code> 飙升至中位数的 <strong><code>10</code> 倍</strong>（<code>0.243</code> vs <code>0.024</code>），切到 <code>eval()</code> 后把特征有效秩压成 <strong><code>2.11</code></strong>（10-shot 为 <code>38.3</code>）、帧间 \(\Delta z\) 信号能量稀释 <strong><code>9.8</code> 倍</strong>。按 40 个单任务逐项统计，其实 20-shot 胜 <code>11</code> 项、10-shot 胜 <code>10</code> 项（打平 <code>19</code> 项）。工程上把 <code>BatchNorm1d</code> 换成 <code>LayerNorm</code> 或加 EMA 即可根治。
+        </div>
+      </div>
     </section>
 
     <!-- Section 1: Mechanism -->
@@ -1344,11 +1356,27 @@ MUJOCO_GL=egl python src/bimanual_handoff.py</pre>
   </div>
 
   <script>
+    function renderAllMath() {
+      if (typeof renderMathInElement === 'function') {
+        renderMathInElement(document.body, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '\\(', right: '\\)', display: false },
+            { left: '$', right: '$', display: false }
+          ],
+          throwOnError: false
+        });
+      }
+    }
+    window.addEventListener('DOMContentLoaded', renderAllMath);
+    window.addEventListener('load', renderAllMath);
+
     function setLang(lang) {
       document.documentElement.setAttribute('data-lang', lang);
       document.getElementById('btn-en').classList.toggle('active', lang === 'en');
       document.getElementById('btn-zh').classList.toggle('active', lang === 'zh');
       try { localStorage.setItem('osj_lang', lang); } catch (e) {}
+      renderAllMath();
     }
     (function initLang() {
       try {

@@ -1,0 +1,42 @@
+{
+  "title": "Forensic Analysis: Why 10-Shot (57.5%) Outperformed 20-Shot (51.7%) on 40-Task LIBERO",
+  "summary": "Both runs used a fixed 2,200-step budget (batch_size=128) with the official SADL BatchNorm1d projector. Under 20-shot (800 heterogeneous demos), a single BatchNorm1d channel spiked 10x in running_var near step 2000 as cosine LR approached zero, creating a dominant outlier direction that collapsed eval-mode feature effective rank (38.3 -> 2.11) and diluted temporal delta SNR by 9.8x.",
+  "comparison": {
+    "v0_20shot": {
+      "train_demos_per_task": 20,
+      "total_train_episodes": 800,
+      "train_steps": 2200,
+      "libero_40_macro_sr": 0.517,
+      "episodes_succeeded": "62/120",
+      "per_task_head_to_head_wins": 11,
+      "final_mae_local": 0.0313,
+      "step_1500_to_2000_loss_fwd": [0.0248, 0.0388],
+      "step_1500_to_2000_train_cka": [0.789, 0.708],
+      "projector_weight_eff_rank": 234.63,
+      "projector_weight_top5_svals": [2.61, 1.55, 1.48, 1.43, 1.41],
+      "projector_bn_running_var_min_med_max": [0.0110, 0.0237, 0.2430],
+      "val_encoder_eff_rank": 25.73,
+      "val_projector_eff_rank": 2.11,
+      "val_temporal_delta_energy_ratio": 0.0092
+    },
+    "v0_10shot": {
+      "train_demos_per_task": 10,
+      "total_train_episodes": 400,
+      "train_steps": 2200,
+      "libero_40_macro_sr": 0.575,
+      "episodes_succeeded": "69/120",
+      "per_task_head_to_head_wins": 10,
+      "final_mae_local": 0.0285,
+      "step_1500_to_2000_loss_fwd": [0.0225, 0.0223],
+      "step_1500_to_2000_train_cka": [0.777, 0.850],
+      "projector_weight_eff_rank": 238.98,
+      "projector_weight_top5_svals": [1.39, 1.33, 1.29, 1.28, 1.27],
+      "projector_bn_running_var_min_med_max": [0.0227, 0.0393, 0.0636],
+      "val_encoder_eff_rank": 64.43,
+      "val_projector_eff_rank": 38.27,
+      "val_temporal_delta_energy_ratio": 0.0899
+    },
+    "per_task_ties": 19
+  },
+  "takeaway": "Replacing SADL's BatchNorm1d projector with LayerNorm/RMSNorm (or EMA weights) and scaling gradient steps proportionally with dataset size avoids late-training BN outlier spikes under 40-task multi-scene heterogeneity."
+}

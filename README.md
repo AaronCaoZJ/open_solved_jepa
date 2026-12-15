@@ -67,6 +67,8 @@ All structured benchmark JSONs, evaluation protocols, and the unified machine-re
 | `Static Frame/Endpoint Align` *(ablation)* | 20-shot | `13.51M` | ~1.8 ms | 36.7% | 6.7% | 20.0% | 6.7% | 17.5% |
 
 > **Empirical Verdict**: Tangent-space alignment (`51.7%` at 20-shot, `57.5%` at 10-shot) decisively beats static frame alignment (`17.5%`, **`2.95x`**) while running at **`1.83 ms` (`545 Hz`)** on a `15.29M` model—yet still trails pretrained 7B VLAs (`76.5%–97.1%`) and collapses on multi-step `LIBERO-10` (`16.7%–20.0%`) due to its memoryless Markov structure.
+>
+> **Why did 10-shot (`57.5%`) outperform 20-shot (`51.7%`)?** Checkpoint-level forensics ([`shot_ablation_bn_forensics.json`](benchmarks/01_libero_40/shot_ablation_bn_forensics.json)) show that both runs used the same fixed `2,200` steps (`2x` epochs for 10-shot), and under 40-task heterogeneity `SADL`'s `BatchNorm1d` projector suffered a late-training `10x` `running_var` outlier spike on 1 channel at step ~2000 in the 20-shot run—collapsing eval-mode feature effective rank (`38.3 → 2.11`) and diluting temporal Δz energy by `9.8x`, while 20-shot still won slightly more individual tasks (`11` vs `10`, `19` tied). See full breakdown in [`benchmarks/README.md`](benchmarks/README.md).
 
 ---
 
@@ -78,20 +80,22 @@ All structured benchmark JSONs, evaluation protocols, and the unified machine-re
 
 In raw `SigLIP` text space, antonym commands (`"open the drawer"` vs. `"close the drawer"`) have **`+0.953` cosine similarity** because `>95%` of the embedding energy comes from static nouns. Pulling static JEPA states $z_t$ toward sentence vectors (**Static Frame/Endpoint Alignment**) collapses multi-object geometry (`6.7%` on `LIBERO-Object`) and yields **`0.0%` action reversal**.
 
-Instead, `platonic_intact` keeps the visual-motor latent manifold $\mathcal{M}_z$ pure (`SADL + SIGReg` + `ARPredictor` + `IntentActionActor`, with stop-gradient $\mathrm{sg}(z_t)$ blocking static text collapse) and aligns language solely to the **physical state displacement** $\Delta z_t = z_{t+\tau} - z_t \in T_{z_t}\mathcal{M}_z$:
+Instead, `platonic_intact` keeps the visual-motor latent manifold $\mathcal{M}_z$ pure (`SADL + SIGReg` + `ARPredictor` + `IntentActionActor`, with stop-gradient $\mathrm{sg}(z_t)$ blocking static text collapse) and aligns language solely to the **physical state displacement** $\Delta z_t = z_{t+\tau} - z_t \in T_{z_t}\mathcal{M}_z$ :
 
 1. **Orthogonal SigLIP Decomposition**: split frozen `SigLIP` $e(u)$ into a **761-D object/spatial locus** $e_{\mathrm{locus}}(u) = (I - \Pi_{\mathcal{A}})e(u)$ and a **bias-free odd-symmetric polarity & tempo fiber** $v_{\mathrm{dir}}(u)$.
 2. **Fiber-Linear Tangent-Bundle Morphism**:
 
-$$\hat{m}_t(z_t, u) = \gamma_{\mathrm{tempo}}(u)\cdot J_\psi\big(\mathrm{sg}(z_t),\, e_{\mathrm{locus}}(u)\big)\,v_{\mathrm{dir}}(u)$$
+$$
+\hat{m}_t(z_t, u) = \gamma_{\mathrm{tempo}}(u)\cdot J_\psi\big(\mathrm{sg}(z_t),\, e_{\mathrm{locus}}(u)\big)\,v_{\mathrm{dir}}(u)
+$$
 
-3. **Zero-Search `1.83 ms` Execution**: feed $\hat{m}_t$ directly into the 4-slot `IntentActionActor` $G([z_t, \hat{m}_t, z_t \odot \hat{m}_t, A(a_{t-1})])$ trained with `Linear CKA + Cosine + Norm + Pairwise Delta` hybrid tangent loss.
+3. **Zero-Search `1.83 ms` Execution**: feed $\hat{m}_t$ directly into the official 4-slot `IntentActionActor` $G([z_t, \hat{m}_t, z_t \odot \hat{m}_t, A(a_{t-1})])$ trained with `Linear CKA + Cosine + Norm + Pairwise Delta` hybrid tangent loss.
 
 ---
 
 ## 4. Live 3D MuJoCo Demonstrations
 
-### 1. Pixel-Identical Starting Room (`L1 diff = 0.000`) $\rightarrow$ 3 Divergent 3D Trajectories from Pure Text
+### 1. Pixel-Identical Starting Room (`L1 diff = 0.000`) → 3 Divergent 3D Trajectories from Pure Text
 <p align="center">
   <img src="assets/03_demo1_same_room_3_fates.gif" width="96%" alt="Same Room 3 Fates">
 </p>
@@ -101,7 +105,7 @@ $$\hat{m}_t(z_t, u) = \gamma_{\mathrm{tempo}}(u)\cdot J_\psi\big(\mathrm{sg}(z_t
   <img src="assets/04_demo2_voice_speed_control.gif" width="96%" alt="Unseen Adverb Speed Control">
 </p>
 
-### 3. Live In-Flight Counterfactual Motor Reversal (`Push` $\rightarrow$ Unseen `Pull Back`)
+### 3. Live In-Flight Counterfactual Motor Reversal (`Push` → Unseen `Pull Back`)
 <p align="center">
   <img src="assets/05_demo3_counterfactual_reversal.gif" width="52%" alt="Live Counterfactual Reversal">
 </p>
@@ -126,7 +130,7 @@ $$\hat{m}_t(z_t, u) = \gamma_{\mathrm{tempo}}(u)\cdot J_\psi\big(\mathrm{sg}(z_t
 **Three Hard Structural Limitations**:
 1. **Memoryless Markov Bottleneck (`16.7%` on `LIBERO-10`)**: $\hat{m}_t$ is a purely reactive vector field over $(z_t, a_{t-1})$ with no task-history state. Multi-subgoal instructions (`"put BOTH A and B in the basket"`) alias once subgoal A finishes.
 2. **Lexical Axis Drift (`0%` on `Open vs Close`)**: Zero-shot sign reversal depends on linear verb-polarity axes in frozen `SigLIP`. Cross-noun drift on `"middle drawer"` collapses `Open vs Close` reversal to `0%`, while the other 5 antonym pairs hit `53%–100%`. The encoder and Jacobian $J_\psi$ remain standard neural black boxes.
-3. **Clean White-Table Servoing $\neq$ Open-World Grounding (`0%` under Clutter)**: Single-task dual-arm handoff relies on high-frequency (`~2 ms`) pure-visual reflex without pretrained VLM object grounding—tossing two identical red distractor blocks onto the white table immediately drops success to **`0.0%`**.
+3. **Clean White-Table Servoing ≠ Open-World Grounding (`0%` under Clutter)**: Single-task dual-arm handoff relies on high-frequency (`~2 ms`) pure-visual reflex without pretrained VLM object grounding—tossing two identical red distractor blocks onto the white table immediately drops success to **`0.0%`**.
 
 ---
 
@@ -137,7 +141,7 @@ open_solved_jepa/
 ├── benchmarks/                     # Standalone Benchmark Suite & Machine-Readable Leaderboard
 │   ├── README.md                   # Spec replication table + LIBERO 20-shot/10-shot vs baselines
 │   ├── leaderboard.json            # Unified machine-readable JSON across all suites
-│   ├── 01_libero_40/               # Published baselines + V0 20-shot & 10-shot closed-loop JSONs
+│   ├── 01_libero_40/               # Published baselines + V0 20-shot/10-shot + BN forensic JSON
 │   ├── 02_unseen_language/         # 180-pair counterfactual reversal, R@1 & live demos JSONs
 │   └── 03_bimanual_stress_test/    # Bimanual handoff, mid-air yank & clutter JSON
 ├── assets/                         # Architecture diagram, benchmark plots, and 4 merged 3D MuJoCo GIFs
