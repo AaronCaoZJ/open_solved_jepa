@@ -12,12 +12,18 @@
     },
     "v0_reconstructed_original": {
       "code_dir": "src/",
-      "params_trainable_m": 15.29,
+      "latency_and_params_ref": "benchmarks/01_libero_40/v0_latency_and_params.json",
+      "params_full_class_m": 16.34,
+      "params_trainable_m": 15.28,
       "params_inference_active_m": 10.28,
-      "isolated_gpu_latency_eager_ms": 1.83,
+      "isolated_gpu_latency_eager_ms": 1.90,
       "isolated_gpu_latency_cudagraph_ms": 0.48,
-      "control_hz_eager": 545,
-      "visual_backbone": "ResNet-18 + SpatialSoftmax (dual-cam + proprio)",
+      "control_hz_eager": 526,
+      "archived_eval_mujoco_latency_ms": {
+        "v0_20shot_4way_concurrent": 34.38,
+        "v0_10shot": 3.89
+      },
+      "visual_backbone": "ImageNet-pretrained ResNet-18 + SpatialSoftmax (dual-cam + proprio; no robot/VLA pretraining)",
       "language_alignment": "Orthogonal SigLIP + Fiber-Linear Tangent Morphism (val_cos=0.738, CKA=0.723)",
       "action_head": "Official INTACT IntentActionActor (direct import from zju3dv/SADL, 4-slot MLP)"
     }
@@ -38,16 +44,20 @@
       "bn_forensics_ref": "benchmarks/01_libero_40/shot_ablation_bn_forensics.json"
     },
     "02_unseen_language": {
+      "protocol": "Offline probes on validation episodes (10-way within-suite R@1; 180 reversal probes draw from val + first 120 train episodes and test offline action direction).",
       "reproduce_cmd": "python src/eval_offline.py",
       "v0_platonic_intact": {
         "val_cos": 0.738,
         "val_cka": 0.723,
-        "r1_all_suites": 0.919,
-        "r1_libero_goal": 1.000,
+        "r1_all_suites_10way": 0.919,
+        "r1_libero_goal_10way": 1.000,
         "motor_reversal_180_pairs": 0.667,
         "latent_reversal_180_pairs": 0.833,
         "open_close_reversal": 0.000,
-        "live_unseen_adverb_speed_ratio": 4.39
+        "offline_adverb_160_accuracy": 0.1625,
+        "offline_adverb_160_speed_ratio": 0.997,
+        "live_unseen_adverb_speed_ratio": 4.39,
+        "live_adverb_note": "Single drawer task, 3 prompts (2.04 / 3.57 / 8.95 cm/s); Slow and Steady hit 340-tick timeout while Fast succeeded at 122 ticks."
       }
     },
     "03_bimanual_stress_test": {

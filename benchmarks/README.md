@@ -10,10 +10,10 @@ Every JSON in this directory is directly reproducible by a script in [`src/`](..
 
 | Spec / Module | Leaked Original Reference *(unpublished)* | **Our `V0` Reproduction** (`src/`) |
 | --- | --- | --- |
-| **Parameters** | `~18M` | **`15.29M`** trainable *(10.28M active at inference)* |
-| **Closed-Loop Latency (H200)** | `~2 ms` (`~500 Hz`) | **`1.83 ms`** eager (`545 Hz`) / **`0.48 ms`** CUDA Graph |
-| **Visual Backbone** | Small pure-VA visual encoder | `ResNet-18 + SpatialSoftmax` (dual-cam + proprio) |
-| **Language Alignment** | `siglip_cka_delta_hybrid` (`val_cos ≈ 0.73`) | **`val_cos = 0.738`**, `Linear CKA = 0.723`, `R@1 = 91.9%` (`100%` Goal) |
+| **Parameters** | `~18M` | **`15.28M`** active training / **`10.28M`** inference (`16.34M` full class; [`src/bench_v0_latency.py`](../src/bench_v0_latency.py)) |
+| **Closed-Loop Latency (H200)** | `~2 ms` (`~500 Hz`) | **`1.90 ms`** eager (`526 Hz`) / **`0.48 ms`** CUDA Graph *(isolated `act_direct`; archived `eval_mujoco` logs: `34.4 ms` 4-way concurrent 20-shot / `3.89 ms` 10-shot)* |
+| **Visual Backbone** | Small pure-VA visual encoder | ImageNet-pretrained `ResNet-18 + SpatialSoftmax` *(no robot/VLA pretraining)* |
+| **Language Alignment** | `siglip_cka_delta_hybrid` (`val_cos ≈ 0.73`) | **`val_cos = 0.738`**, `Linear CKA = 0.723`, 10-way within-suite `R@1 = 91.9%` (`100%` Goal) |
 | **Action Head** | Single-pass zero-search deterministic MLP (`INTACT`) | **Official `INTACT` `IntentActionActor`** *(direct import from `zju3dv/SADL`, 4-slot MLP)* |
 
 ---
@@ -24,7 +24,8 @@ Every JSON in this directory is directly reproducible by a script in [`src/`](..
 - [`published_baselines.json`](01_libero_40/published_baselines.json) — Published literature baselines (`OpenVLA-OFT`, `π0`, `OpenVLA`, `Octo`, `Diffusion Policy`)
 - [`v0_20shot_closedloop.json`](01_libero_40/v0_20shot_closedloop.json) — `V0` + `Visual-Goal INTACT` + `Static Frame Align` (20 demos/task, 360 rollouts)
 - [`v0_10shot_closedloop.json`](01_libero_40/v0_10shot_closedloop.json) — **`10-Shot` Few-Shot `V0`** (ONLY 10 demos/task, 120 rollouts, same 2,200 steps)
-- [`shot_ablation_bn_forensics.json`](01_libero_40/shot_ablation_bn_forensics.json) — Checkpoint-level forensic diagnosis of why 10-shot (`57.5%`) outperformed 20-shot (`51.7%`)
+- [`v0_latency_and_params.json`](01_libero_40/v0_latency_and_params.json) — Reproducible parameter breakdown & isolated single-GPU NVIDIA H200 Eager / CUDA Graph latency (`src/bench_v0_latency.py`)
+- [`shot_ablation_bn_forensics.json`](01_libero_40/shot_ablation_bn_forensics.json) — Checkpoint-level diagnostic hypothesis on why 10-shot (`57.5%`) outperformed 20-shot (`51.7%`)
 
 | Model / Protocol | Train Demos/Task | Params | Latency | `Spatial` | `Object` | `Goal` | `LIBERO-10` | **40-Task Avg** |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -33,8 +34,8 @@ Every JSON in this directory is directly reproducible by a script in [`src/`](..
 | `OpenVLA-7B` *(paper ref)* | Full (50) | 7B | ~150 ms | 84.7% | 88.4% | 79.2% | 53.7% | **76.5%** |
 | `Octo-93M` *(paper ref)* | Full (50) | 93M | ~20 ms | 78.9% | 85.7% | 84.6% | 51.1% | **75.1%** |
 | `Diffusion Policy` *(paper ref)* | Full (50) | ~25M | ~50 ms | 78.2% | 85.6% | 74.0% | 48.5% | **71.6%** |
-| **`V0` (`Platonic INTACT`, 20-shot)** | **20-shot** | `15.29M` | **`1.83 ms`** | **63.3%** | **73.3%** | 53.3% | **16.7%** | **51.7%** |
-| **`V0` (`Platonic INTACT`, 10-shot)** | **10-shot** *(few-shot)* | `15.29M` | **`1.83 ms`** | **70.0%** | **73.3%** | **66.7%** | **20.0%** | **57.5%** |
+| **`V0` (`Platonic INTACT`, 20-shot)** | **20-shot** | `15.28M` | **`1.90 ms`** *(iso.)* | **63.3%** | **73.3%** | 53.3% | **16.7%** | **51.7%** |
+| **`V0` (`Platonic INTACT`, 10-shot)** | **10-shot** *(few-shot)* | `15.28M` | **`1.90 ms`** *(iso.)* | **70.0%** | **73.3%** | **66.7%** | **20.0%** | **57.5%** |
 | `Visual-Goal INTACT` *(25-step image oracle)* | 20-shot | `12.46M` | ~1.8 ms | 40.0% | 40.0% | 56.7% | 16.7% | 38.3% |
 | `Static Frame/Endpoint Align` *(ablation)* | 20-shot | `13.51M` | ~1.8 ms | 36.7% | 6.7% | 20.0% | 6.7% | 17.5% |
 
@@ -53,11 +54,11 @@ Inspecting both saved checkpoints ([`shot_ablation_bn_forensics.json`](01_libero
 
 1. **Late-Training `BatchNorm1d` Single-Channel Spike**: Under 40-task multi-scene heterogeneity (800 demos), 1 of 256 channels in `SADL`'s `BatchNorm1d` projector spiked `10×` in `running_var` around step 2,000 when cosine LR had already decayed to `1.3e-5`. In `eval()` mode, that single static outlier direction dominated feature variance—collapsing Shannon effective rank to `2.11` and diluting frame-to-frame Δz signal energy (`||Δz||² / ||z||²`) by `9.8×`.
 2. **Equal Steps (`2,200`) = 2× Epochs + Small-Sample Eval Variance**: 10-shot ran 2× more epochs over fewer, lower-variance trajectories (`mae_local: 0.0285` vs `0.0313`), avoiding the BN spike. Across all 40 tasks, 20-shot actually won 11 tasks vs. 10 for 10-shot (19 tied), with a 7-episode swing over 120 rollouts.
-3. **Practical Fix**: Replacing `SADL`'s `BatchNorm1d` projector with `LayerNorm` / `RMSNorm` (or EMA weights) and scaling steps with dataset size eliminates this multi-task BN instability.
+3. **Proposed Mitigation (Hypothesis)**: Replacing `SADL`'s `BatchNorm1d` projector with `LayerNorm` / `RMSNorm` (or EMA weights) and scaling steps with dataset size is a plausible fix (pending a controlled causal ablation).
 
 ### Suite 02 — Unseen Counterfactual Language & Live Demos (`02_unseen_language/`)
-- [`v0_unseen_verb_adverb.json`](02_unseen_language/v0_unseen_verb_adverb.json) — Cross-modal alignment (`val_cos = 0.738`, `CKA = 0.723`), `R@1` (`100%` on `LIBERO-Goal`), 180-pair counterfactual reversal (`66.7%` overall, `0%` on `Open/Close`)
-- [`v0_live_demos.json`](02_unseen_language/v0_live_demos.json) — Pixel-identical room 3-branching (`L1 = 0.000`), `4.39x` unseen adverb speed scaling (`2.04 → 8.95 cm/s`), live `Push → Pull` reversal
+- [`v0_unseen_verb_adverb.json`](02_unseen_language/v0_unseen_verb_adverb.json) — Cross-modal alignment (`val_cos = 0.738`, `CKA = 0.723`), 10-way within-suite `R@1` (`100%` on `LIBERO-Goal`), 180-probe counterfactual offline action-direction reversal (`66.7%` overall, `0%` on `Open/Close`; candidate pool draws from val + first 120 train episodes), and 160-trial offline unseen-adverb batch check (`16.25%` accuracy, mean speed ratio `0.997`)
+- [`v0_live_demos.json`](02_unseen_language/v0_live_demos.json) — Pixel-identical room 3-branching (`L1 = 0.000`; 2/3 succeeded, `turn on the stove` timed out at 220 ticks), live 3-prompt drawer speed scaling (`2.04 → 3.57 → 8.95 cm/s`, `4.39x`; Slow/Steady timed out at 340 ticks while Fast succeeded at 122 ticks), live `Push → Pull` reversal
 
 ### Suite 03 — Bimanual Handoff & Clutter Stress Test (`03_bimanual_stress_test/`)
 - [`bimanual_yank_clutter.json`](03_bimanual_stress_test/bimanual_yank_clutter.json) — 3-camera 14-DoF bimanual red-block handoff (`Clean 40%`, `Mid-Air Yank 30%`, `Duplicate Red Distractors 0.0%`, reproducible via `src/bimanual_handoff.py`)

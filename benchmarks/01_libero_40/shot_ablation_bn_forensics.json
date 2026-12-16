@@ -38,5 +38,5 @@
     },
     "per_task_ties": 19
   },
-  "takeaway": "Replacing SADL's BatchNorm1d projector with LayerNorm/RMSNorm (or EMA weights) and scaling gradient steps proportionally with dataset size avoids late-training BN outlier spikes under 40-task multi-scene heterogeneity."
+  "takeaway": "Checkpoint-level diagnostic hypothesis (not yet a controlled causal ablation): replacing SADL's BatchNorm1d projector with LayerNorm/RMSNorm (or EMA weights) and scaling gradient steps proportionally with dataset size is a plausible mitigation for late-training BN outlier spikes under 40-task multi-scene heterogeneity."
 }

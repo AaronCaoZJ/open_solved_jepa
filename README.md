@@ -41,12 +41,12 @@
 
 | Spec / Module | Leaked Original *(unpublished ref)* | **Our `V0` Reproduction** (`src/`) |
 | --- | --- | --- |
-| **Parameters** | `~18M` | **`15.29M`** trainable *(10.28M active at inference)* |
-| **Closed-Loop Latency (H200)** | `~2 ms` (`~500 Hz`) | **`1.83 ms`** eager (`545 Hz`) / **`0.48 ms`** CUDA Graph |
-| **Visual Backbone** | Small pure-VA visual encoder | `ResNet-18 + SpatialSoftmax` (dual-cam + proprio) |
-| **Language Alignment** | `siglip_cka_delta_hybrid` (`val_cos ≈ 0.73`) | **`val_cos = 0.738`**, `Linear CKA = 0.723`, `R@1 = 91.9%` (`100%` Goal) |
+| **Parameters** | `~18M` | **`15.28M`** active training / **`10.28M`** inference (`16.34M` full class; [`src/bench_v0_latency.py`](src/bench_v0_latency.py)) |
+| **Closed-Loop Latency (H200)** | `~2 ms` (`~500 Hz`) | **`1.90 ms`** eager (`526 Hz`) / **`0.48 ms`** CUDA Graph *(isolated `act_direct`; concurrent `eval_mujoco`: `34.4 ms` 20-shot / `3.89 ms` 10-shot)* |
+| **Visual Backbone** | Small pure-VA visual encoder | ImageNet-pretrained `ResNet-18 + SpatialSoftmax` *(no robot/VLA pretraining)* |
+| **Language Alignment** | `siglip_cka_delta_hybrid` (`val_cos ≈ 0.73`) | **`val_cos = 0.738`**, `Linear CKA = 0.723`, 10-way within-suite `R@1 = 91.9%` (`100%` Goal) |
 | **Action Head** | Single-pass zero-search deterministic MLP (`INTACT`) | **Official `INTACT` `IntentActionActor`** *(direct import from `zju3dv/SADL`, 4-slot MLP)* |
-| **Zero-Shot Unseen Speed / Reversal** | Conversational speed & antonym flip | **`4.39x`** speed (`2.04 → 8.95 cm/s`) · **`66.7%`** reversal (`0%` on `Open/Close`) |
+| **Zero-Shot Unseen Speed / Reversal** | Conversational speed & antonym flip | Live drawer demo **`4.39x`** (`2.04 → 8.95 cm/s`; offline 160-trial batch: `16.25%`) · **`66.7%`** offline direction reversal (`0%` `Open/Close`) |
 
 ---
 
@@ -61,14 +61,14 @@ All structured benchmark JSONs, evaluation protocols, and the unified machine-re
 | **`OpenVLA`** *(published ref)* | Full (50) | 7B | ~150–200 ms | 84.7% | 88.4% | 79.2% | 53.7% | **76.5%** |
 | **`Octo`** *(published ref)* | Full (50) | 93M | ~15–25 ms | 78.9% | 85.7% | 84.6% | 51.1% | **75.1%** |
 | **`Diffusion Policy`** *(published ref)* | Full (50) | ~25M | ~40–60 ms | 78.2% | 85.6% | 74.0% | 48.5% | **71.6%** |
-| **`V0`: `Platonic INTACT` (20-shot)** (`src/`) | **20-shot** | `15.29M` | **`1.83 ms`** | **63.3%** | **73.3%** | 53.3% | **16.7%** | **51.7%** |
-| **`V0`: `Platonic INTACT` (10-shot)** (`src/`) | **10-shot** *(few-shot)* | `15.29M` | **`1.83 ms`** | **70.0%** | **73.3%** | **66.7%** | **20.0%** | **57.5%** |
-| `Visual-Goal INTACT` *(25-step image oracle)* | 20-shot | `12.46M` | ~1.8 ms | 40.0% | 40.0% | 56.7% | 16.7% | 38.3% |
-| `Static Frame/Endpoint Align` *(ablation)* | 20-shot | `13.51M` | ~1.8 ms | 36.7% | 6.7% | 20.0% | 6.7% | 17.5% |
+| **`V0`: `Platonic INTACT` (20-shot)** (`src/`) | **20-shot** | `15.28M` | **`1.90 ms`** *(iso.)* | **63.3%** | **73.3%** | 53.3% | **16.7%** | **51.7%** |
+| **`V0`: `Platonic INTACT` (10-shot)** (`src/`) | **10-shot** *(few-shot)* | `15.28M` | **`1.90 ms`** *(iso.)* | **70.0%** | **73.3%** | **66.7%** | **20.0%** | **57.5%** |
+| `Visual-Goal INTACT` *(25-step image oracle)* | 20-shot | `12.46M` | ~1.9 ms | 40.0% | 40.0% | 56.7% | 16.7% | 38.3% |
+| `Static Frame/Endpoint Align` *(different training recipe)* | 20-shot | `13.51M` | ~1.9 ms | 36.7% | 6.7% | 20.0% | 6.7% | 17.5% |
 
-> **Empirical Verdict**: Tangent-space alignment (`51.7%` at 20-shot, `57.5%` at 10-shot) decisively beats static frame alignment (`17.5%`, **`2.95x`**) while running at **`1.83 ms` (`545 Hz`)** on a `15.29M` model—yet still trails pretrained 7B VLAs (`76.5%–97.1%`) and collapses on multi-step `LIBERO-10` (`16.7%–20.0%`) due to its memoryless Markov structure.
+> **Empirical Verdict**: Tangent-space alignment (`51.7%` at 20-shot, `57.5%` at 10-shot) decisively beats static frame alignment (`17.5%`, **`2.95x`**; note that `frame_align` also differs in loss terms and `SADL` weights) while running at **`1.90 ms` (`526 Hz`)** isolated eager (`0.48 ms` CUDA Graph) on a `15.28M` active model—yet still trails pretrained 7B VLAs (`76.5%–97.1%`) and collapses on multi-step `LIBERO-10` (`16.7%–20.0%`) due to its memoryless Markov structure.
 >
-> **Why did 10-shot (`57.5%`) outperform 20-shot (`51.7%`)?** Checkpoint-level forensics ([`shot_ablation_bn_forensics.json`](benchmarks/01_libero_40/shot_ablation_bn_forensics.json)) show that both runs used the same fixed `2,200` steps (`2x` epochs for 10-shot), and under 40-task heterogeneity `SADL`'s `BatchNorm1d` projector suffered a late-training `10x` `running_var` outlier spike on 1 channel at step ~2000 in the 20-shot run—collapsing eval-mode feature effective rank (`38.3 → 2.11`) and diluting temporal Δz energy by `9.8x`, while 20-shot still won slightly more individual tasks (`11` vs `10`, `19` tied). See full breakdown in [`benchmarks/README.md`](benchmarks/README.md).
+> **Why did 10-shot (`57.5%`) outperform 20-shot (`51.7%`)?** Checkpoint-level diagnostic forensics ([`shot_ablation_bn_forensics.json`](benchmarks/01_libero_40/shot_ablation_bn_forensics.json)) show that both runs used the same fixed `2,200` steps (`2x` draws per demo for 10-shot), and in the 20-shot checkpoint `SADL`'s `BatchNorm1d` projector showed a `10x` `running_var` outlier spike on 1 channel near step 2000—coinciding with an eval-mode feature rank drop (`38.3 → 2.11`) and `9.8x` lower temporal Δz energy, while 20-shot still won slightly more individual tasks (`11` vs `10`, `19` tied). Note this is a diagnostic hypothesis pending a controlled `LayerNorm` causal ablation; see [`benchmarks/README.md`](benchmarks/README.md).
 
 ---
 
@@ -100,7 +100,8 @@ Instead, `platonic_intact` keeps the visual-motor latent manifold $`\mathcal{M}_
   <img src="assets/03_demo1_same_room_3_fates.gif" width="96%" alt="Same Room 3 Fates">
 </p>
 
-### 2. Zero-Shot Unseen Conversational Adverb Speed & Smoothness Control (`2.04` vs `3.57` vs `8.95 cm/s`)
+### 2. Zero-Shot Unseen Conversational Adverb Speed & Smoothness Control (Live Drawer Demo: `2.04` vs `3.57` vs `8.95 cm/s`)
+*Note: In this live 3-prompt demo, Slow/Steady hit the 340-tick horizon while Fast opened the drawer at 122 ticks; in the systematic 160-trial offline batch probe (`results/offline_eval.json`), strict adverb scaling accuracy is `16.25%` (`0.997` mean ratio).*
 <p align="center">
   <img src="assets/04_demo2_voice_speed_control.gif" width="96%" alt="Unseen Adverb Speed Control">
 </p>
@@ -149,7 +150,10 @@ open_solved_jepa/
 │   ├── TECHNICAL_REPORT.md         # Full English mathematical & empirical audit report
 │   └── FAQ_CN.md                   # Plain-language Chinese blog/Q&A summary (大白话拆解)
 ├── results/                        # Raw evaluation JSONs mirrored into benchmarks/
+├── scripts/
+│   └── verify_archive.py           # Zero-GPU stdlib check for JSON arithmetic, mirrors & local links
 ├── src/
+│   ├── bench_v0_latency.py         # Reproducible parameter count & isolated H200 Eager / CUDA Graph latency
 │   ├── cka_losses.py               # Linear CKA, tangent hybrid loss, and official SADL + SIGReg wrapper
 │   ├── models.py                   # DualViewSpatialEncoder, TangentBundleMorphism, UnifiedPlatonicJEPA
 │   ├── dataset.py                  # 4-suite multi-stride LIBERO loader + orthogonal SigLIP subspace builder
@@ -164,7 +168,12 @@ open_solved_jepa/
 └── requirements.txt
 ```
 
+*Note: This repository ships source code and archived JSON results; LIBERO HDF5 demos (`./data`), `zju3dv/SADL`, and `.pt` checkpoints are external setup steps.*
+
 ```bash
+# 0. Verify all archived benchmark totals, mirrors, and local links (zero GPU, stdlib only)
+python scripts/verify_archive.py
+
 pip install -r requirements.txt
 git clone https://github.com/zju3dv/SADL.git third_party/SADL
 
@@ -174,13 +183,16 @@ python src/train.py --modes visual_intact,frame_align,platonic_intact --train-de
 # 1b. Optional: 10-Shot Few-Shot LIBERO training (ONLY 10 demos/task)
 python src/train.py --modes platonic_intact --train-demos 10 --steps 2200 --batch-size 128 --out-dir ./runs_10shot
 
-# 2. Run offline cross-modal retrieval, 180-pair counterfactual reversal, and unseen adverb evaluation
+# 2. Run offline cross-modal retrieval, 180-probe counterfactual reversal, and unseen adverb evaluation
 python src/eval_offline.py
 
 # 3. Run live 3D LIBERO MuJoCo closed-loop evaluation & record GIFs
 MUJOCO_GL=egl python src/eval_mujoco.py --episodes-per-task 3
 
-# 4. Run 3-camera bimanual red-block handoff + mid-air yank + duplicate-block clutter stress test
+# 4. Benchmark exact V0 parameters & isolated single-GPU Eager / CUDA Graph latency
+python src/bench_v0_latency.py --ckpt ./runs/platonic_intact.pt
+
+# 5. Run 3-camera bimanual red-block handoff + mid-air yank + duplicate-block clutter stress test
 MUJOCO_GL=egl python src/bimanual_handoff.py
 ```
 
