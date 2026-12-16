@@ -1,0 +1,328 @@
+{
+  "benchmark": "3D MuJoCo RGB Emergent Zero-Shot Antonym Reversal (ZERO W_lex Templates)",
+  "protocol": {
+    "simulator": "MuJoCo 3D Tabletop RGB (128x128 front_cam, 6 distinct 3D objects, 4-D proprio)",
+    "stage1_pure_va": {
+      "n_unlabeled_transitions": 2700,
+      "va_steps": 1400,
+      "pure_va_inv_mae": 0.0718,
+      "encoder_eff_rank": 8.29,
+      "projector_eff_rank": 9.11,
+      "text_used_in_stage1": false
+    },
+    "stage2_language_align": {
+      "text_encoder": "google/siglip-base-patch16-224 (frozen)",
+      "w_lex_templates_used": false,
+      "odd_symmetry_hack_used": false,
+      "n_bidir_train_tasks": 19,
+      "n_pos_only_train_tasks": 11,
+      "eval_episodes_per_pair": 16,
+      "closed_loop_steps_per_rollout": 14
+    }
+  },
+  "raw_frozen_siglip_diagnostics": {
+    "compositional_open_close_box": {
+      "raw_pos_neg_cos": 0.9252,
+      "raw_delta_cos_with_seen_axis": 0.766
+    },
+    "unseen_verb_push_pull": {
+      "raw_pos_neg_cos": 0.8964,
+      "raw_delta_cos_with_seen_axis": 0.4707
+    },
+    "cross_obj_pick_put": {
+      "raw_pos_neg_cos": 0.9397,
+      "raw_delta_cos_with_seen_axis": 0.8401
+    },
+    "unseen_verb_slide_lr": {
+      "raw_pos_neg_cos": 0.9854,
+      "raw_delta_cos_with_seen_axis": 0.3733
+    },
+    "orthogonal_boundary_raise_lower": {
+      "raw_pos_neg_cos": 0.9137,
+      "raw_delta_cos_with_seen_axis": 0.0534
+    }
+  },
+  "models": {
+    "bidir_centered_linear": {
+      "arch": "centered_linear",
+      "macro_4_aligned_both_right_3d": 0.75,
+      "pairs": {
+        "compositional_open_close_box": {
+          "label": "Compositional: open vs close white box",
+          "regime": "compositional_unseen_verb_obj",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 1.0,
+          "closed_loop_both_right_3d": 1.0,
+          "mean_3d_disp_cos": -0.8483,
+          "mean_pos_gt_cos": 0.998,
+          "mean_neg_gt_cos": 0.8506
+        },
+        "unseen_verb_push_pull": {
+          "label": "Unseen verb: push vs pull red block",
+          "regime": "held_out_opposite_verb",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 1.0,
+          "closed_loop_both_right_3d": 1.0,
+          "mean_3d_disp_cos": -0.8778,
+          "mean_pos_gt_cos": 0.9054,
+          "mean_neg_gt_cos": 0.9798
+        },
+        "cross_obj_pick_put": {
+          "label": "Cross-object: pick up vs put down red block",
+          "regime": "cross_object_opposite",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.75,
+          "closed_loop_both_right_3d": 0.6875,
+          "mean_3d_disp_cos": -0.5149,
+          "mean_pos_gt_cos": 0.9781,
+          "mean_neg_gt_cos": 0.5985
+        },
+        "unseen_verb_slide_lr": {
+          "label": "Unseen verb+obj: slide red block L/R",
+          "regime": "completely_unseen_verb_aligned_axis",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.3125,
+          "closed_loop_both_right_3d": 0.3125,
+          "mean_3d_disp_cos": 0.3391,
+          "mean_pos_gt_cos": 0.9977,
+          "mean_neg_gt_cos": -0.3227
+        },
+        "orthogonal_boundary_raise_lower": {
+          "label": "Boundary (orthogonal): raise vs lower red block",
+          "regime": "orthogonal_unseen_pair_boundary",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 1.0,
+          "closed_loop_both_right_3d": 0.0,
+          "mean_3d_disp_cos": -0.863,
+          "mean_pos_gt_cos": -0.0602,
+          "mean_neg_gt_cos": 0.3055
+        }
+      }
+    },
+    "bidir_centered_bilinear": {
+      "arch": "centered_bilinear",
+      "macro_4_aligned_both_right_3d": 0.75,
+      "pairs": {
+        "compositional_open_close_box": {
+          "label": "Compositional: open vs close white box",
+          "regime": "compositional_unseen_verb_obj",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 1.0,
+          "closed_loop_both_right_3d": 1.0,
+          "mean_3d_disp_cos": -0.8752,
+          "mean_pos_gt_cos": 0.999,
+          "mean_neg_gt_cos": 0.8665
+        },
+        "unseen_verb_push_pull": {
+          "label": "Unseen verb: push vs pull red block",
+          "regime": "held_out_opposite_verb",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 1.0,
+          "closed_loop_both_right_3d": 0.875,
+          "mean_3d_disp_cos": -0.8134,
+          "mean_pos_gt_cos": 0.9559,
+          "mean_neg_gt_cos": 0.6883
+        },
+        "cross_obj_pick_put": {
+          "label": "Cross-object: pick up vs put down red block",
+          "regime": "cross_object_opposite",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 1.0,
+          "closed_loop_both_right_3d": 0.5,
+          "mean_3d_disp_cos": -0.3604,
+          "mean_pos_gt_cos": 0.9913,
+          "mean_neg_gt_cos": 0.3818
+        },
+        "unseen_verb_slide_lr": {
+          "label": "Unseen verb+obj: slide red block L/R",
+          "regime": "completely_unseen_verb_aligned_axis",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.625,
+          "closed_loop_both_right_3d": 0.625,
+          "mean_3d_disp_cos": -0.3588,
+          "mean_pos_gt_cos": 0.9893,
+          "mean_neg_gt_cos": 0.46
+        },
+        "orthogonal_boundary_raise_lower": {
+          "label": "Boundary (orthogonal): raise vs lower red block",
+          "regime": "orthogonal_unseen_pair_boundary",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 1.0,
+          "closed_loop_both_right_3d": 0.5,
+          "mean_3d_disp_cos": -0.4967,
+          "mean_pos_gt_cos": 0.7288,
+          "mean_neg_gt_cos": 0.3567
+        }
+      }
+    },
+    "bidir_centered_mlp": {
+      "arch": "centered_mlp",
+      "macro_4_aligned_both_right_3d": 0.625,
+      "pairs": {
+        "compositional_open_close_box": {
+          "label": "Compositional: open vs close white box",
+          "regime": "compositional_unseen_verb_obj",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.1875,
+          "closed_loop_both_right_3d": 0.0,
+          "mean_3d_disp_cos": 0.0341,
+          "mean_pos_gt_cos": 0.9986,
+          "mean_neg_gt_cos": -0.0312
+        },
+        "unseen_verb_push_pull": {
+          "label": "Unseen verb: push vs pull red block",
+          "regime": "held_out_opposite_verb",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 1.0,
+          "closed_loop_both_right_3d": 1.0,
+          "mean_3d_disp_cos": -0.9732,
+          "mean_pos_gt_cos": 0.9578,
+          "mean_neg_gt_cos": 0.9795
+        },
+        "cross_obj_pick_put": {
+          "label": "Cross-object: pick up vs put down red block",
+          "regime": "cross_object_opposite",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 1.0,
+          "closed_loop_both_right_3d": 1.0,
+          "mean_3d_disp_cos": -0.7338,
+          "mean_pos_gt_cos": 0.9903,
+          "mean_neg_gt_cos": 0.7546
+        },
+        "unseen_verb_slide_lr": {
+          "label": "Unseen verb+obj: slide red block L/R",
+          "regime": "completely_unseen_verb_aligned_axis",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.625,
+          "closed_loop_both_right_3d": 0.5,
+          "mean_3d_disp_cos": -0.2261,
+          "mean_pos_gt_cos": 0.9965,
+          "mean_neg_gt_cos": 0.2745
+        },
+        "orthogonal_boundary_raise_lower": {
+          "label": "Boundary (orthogonal): raise vs lower red block",
+          "regime": "orthogonal_unseen_pair_boundary",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 1.0,
+          "closed_loop_both_right_3d": 0.0,
+          "mean_3d_disp_cos": -0.5343,
+          "mean_pos_gt_cos": 0.0289,
+          "mean_neg_gt_cos": 0.2715
+        }
+      }
+    },
+    "pos_only_centered_linear": {
+      "arch": "centered_linear",
+      "macro_4_aligned_both_right_3d": 0.0,
+      "pairs": {
+        "compositional_open_close_box": {
+          "label": "Compositional: open vs close white box",
+          "regime": "compositional_unseen_verb_obj",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.0,
+          "closed_loop_both_right_3d": 0.0,
+          "mean_3d_disp_cos": 0.9995,
+          "mean_pos_gt_cos": 0.9991,
+          "mean_neg_gt_cos": -0.9989
+        },
+        "unseen_verb_push_pull": {
+          "label": "Unseen verb: push vs pull red block",
+          "regime": "held_out_opposite_verb",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.0,
+          "closed_loop_both_right_3d": 0.0,
+          "mean_3d_disp_cos": 0.8908,
+          "mean_pos_gt_cos": 0.9512,
+          "mean_neg_gt_cos": -0.8493
+        },
+        "cross_obj_pick_put": {
+          "label": "Cross-object: pick up vs put down red block",
+          "regime": "cross_object_opposite",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.0,
+          "closed_loop_both_right_3d": 0.0,
+          "mean_3d_disp_cos": 0.9928,
+          "mean_pos_gt_cos": 0.9416,
+          "mean_neg_gt_cos": -0.9733
+        },
+        "unseen_verb_slide_lr": {
+          "label": "Unseen verb+obj: slide red block L/R",
+          "regime": "completely_unseen_verb_aligned_axis",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.0,
+          "closed_loop_both_right_3d": 0.0,
+          "mean_3d_disp_cos": 0.9952,
+          "mean_pos_gt_cos": 0.9989,
+          "mean_neg_gt_cos": -0.9922
+        },
+        "orthogonal_boundary_raise_lower": {
+          "label": "Boundary (orthogonal): raise vs lower red block",
+          "regime": "orthogonal_unseen_pair_boundary",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.125,
+          "closed_loop_both_right_3d": 0.0,
+          "mean_3d_disp_cos": 0.6651,
+          "mean_pos_gt_cos": 0.9944,
+          "mean_neg_gt_cos": -0.6771
+        }
+      }
+    },
+    "bidir_static_frame": {
+      "arch": "static_frame",
+      "macro_4_aligned_both_right_3d": 0.2656,
+      "pairs": {
+        "compositional_open_close_box": {
+          "label": "Compositional: open vs close white box",
+          "regime": "compositional_unseen_verb_obj",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.0625,
+          "closed_loop_both_right_3d": 0.0625,
+          "mean_3d_disp_cos": 0.5751,
+          "mean_pos_gt_cos": 0.9346,
+          "mean_neg_gt_cos": -0.3159
+        },
+        "unseen_verb_push_pull": {
+          "label": "Unseen verb: push vs pull red block",
+          "regime": "held_out_opposite_verb",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.75,
+          "closed_loop_both_right_3d": 0.5625,
+          "mean_3d_disp_cos": -0.4042,
+          "mean_pos_gt_cos": 0.8002,
+          "mean_neg_gt_cos": 0.5801
+        },
+        "cross_obj_pick_put": {
+          "label": "Cross-object: pick up vs put down red block",
+          "regime": "cross_object_opposite",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.5625,
+          "closed_loop_both_right_3d": 0.4375,
+          "mean_3d_disp_cos": -0.0829,
+          "mean_pos_gt_cos": 0.9498,
+          "mean_neg_gt_cos": 0.3518
+        },
+        "unseen_verb_slide_lr": {
+          "label": "Unseen verb+obj: slide red block L/R",
+          "regime": "completely_unseen_verb_aligned_axis",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.0,
+          "closed_loop_both_right_3d": 0.0,
+          "mean_3d_disp_cos": 0.7077,
+          "mean_pos_gt_cos": 0.7098,
+          "mean_neg_gt_cos": -0.2491
+        },
+        "orthogonal_boundary_raise_lower": {
+          "label": "Boundary (orthogonal): raise vs lower red block",
+          "regime": "orthogonal_unseen_pair_boundary",
+          "n_episodes": 16,
+          "closed_loop_rev_rate": 0.0,
+          "closed_loop_both_right_3d": 0.0,
+          "mean_3d_disp_cos": 0.701,
+          "mean_pos_gt_cos": 0.8113,
+          "mean_neg_gt_cos": -0.3789
+        }
+      }
+    }
+  },
+  "elapsed_sec": 153.3
+}

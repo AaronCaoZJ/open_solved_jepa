@@ -132,8 +132,8 @@ def main():
     # PANEL (b): CLEAN PAPER ARCHITECTURE PIPELINE (Right 70%)
     # =========================================================================
     rbox(ax, 29.6, 1.2, 69.4, 40.6, fc="#ffffff", ec="#e2e8f0", lw=1.5, r=1.1, zorder=1)
-    ax.text(64.3, 39.9, "(b) Platonic INTACT Pipeline  (siglip_cka_delta_hybrid)",
-            ha="center", va="center", color="#0f172a", fontsize=11.5, fontweight="bold", zorder=6)
+    ax.text(64.3, 39.9, "(b) Platonic INTACT Pipeline  (Zero-Template Centered CKA + Δz)",
+            ha="center", va="center", color="#0f172a", fontsize=11.3, fontweight="bold", zorder=6)
 
     # ---------------- TOP STREAM: PHYSICAL VISUAL STREAM ----------------
     rbox(ax, 31.0, 22.4, 47.8, 13.4, fc="#eff6ff", ec="#93c5fd", lw=1.4, r=0.9, zorder=2)
@@ -180,8 +180,8 @@ def main():
 
     # ---------------- BOTTOM STREAM: LANGUAGE STREAM ----------------
     rbox(ax, 31.0, 2.4, 47.8, 16.8, fc="#faf5ff", ec="#c4b5fd", lw=1.4, r=0.9, zorder=2)
-    ax.text(32.4, 17.8, "Language Stream  (Orthogonal Split)", ha="left", va="center",
-            color="#6d28d9", fontsize=8.8, fontweight="bold", zorder=6)
+    ax.text(32.4, 17.8, "Language Stream  (Zero-Template Corpus Centering)", ha="left", va="center",
+            color="#6d28d9", fontsize=8.7, fontweight="bold", zorder=6)
 
     # Prompt + Frozen SigLIP
     rbox(ax, 32.3, 5.4, 12.6, 10.6, fc="#ffffff", ec="#a78bfa", lw=1.5, r=0.75, zorder=4)
@@ -193,40 +193,33 @@ def main():
     ax.text(38.6, 7.4, r"$e(u)$  ❄", ha="center", va="center",
             color="#6d28d9", fontsize=8.3, zorder=6)
 
-    # Split Token 1: Object Locus (upper)
-    rbox(ax, 47.4, 11.6, 12.4, 5.1, fc="#eff6ff", ec="#60a5fa", lw=1.5, r=0.65, zorder=4)
-    ax.text(53.6, 14.9, r"Locus  $e_{\mathrm{locus}}$", ha="center", va="center",
-            color="#1e40af", fontsize=8.8, fontweight="bold", zorder=6)
-    ax.text(53.6, 12.9, "What / Where", ha="center", va="center",
-            color="#3b82f6", fontsize=7.8, zorder=6)
+    # Centered SigLIP Token: e_c = e(u) - e_mean (NO hand-written templates!)
+    rbox(ax, 47.4, 6.6, 12.4, 8.2, fc="#fffbeb", ec="#f59e0b", lw=1.6, r=0.75, zorder=4)
+    ax.text(53.6, 12.6, "Corpus Centering", ha="center", va="center",
+            color="#b45309", fontsize=8.4, fontweight="bold", zorder=6)
+    ax.text(53.6, 10.0, r"$e_c = e(u) - \bar{e}$", ha="center", va="center",
+            color="#92400e", fontsize=9.8, fontweight="bold", zorder=6)
+    ax.text(53.6, 7.8, "Strips static noun mean", ha="center", va="center",
+            color="#d97706", fontsize=7.4, zorder=6)
 
-    # Split Token 2: Action Fiber (lower)
-    rbox(ax, 47.4, 4.3, 12.4, 5.3, fc="#fffbeb", ec="#f59e0b", lw=1.5, r=0.65, zorder=4)
-    ax.text(53.6, 7.8, r"Fiber  $v_{\mathrm{dir}},\;\gamma$", ha="center", va="center",
-            color="#b45309", fontsize=8.8, fontweight="bold", zorder=6)
-    ax.text(53.6, 5.7, "± Flip & Speed", ha="center", va="center",
-            color="#d97706", fontsize=7.8, zorder=6)
+    arrow(ax, 45.0, 10.7, 47.2, 10.7, color="#f59e0b", lw=2.0)
 
-    arrow(ax, 45.0, 11.9, 47.2, 14.0, color="#60a5fa", lw=1.8)
-    arrow(ax, 45.0, 9.0, 47.2, 7.0, color="#f59e0b", lw=1.8)
-
-    # Stop-grad sg(z_t) arrow from Visual Encoder down to Jacobian/Morphism
+    # Stop-grad sg(z_t) arrow from Visual Encoder down to State-Conditioned Frame J_psi
     arrow(ax, 53.0, 24.6, 65.2, 15.8, color="#ef4444", lw=1.7, ls="--", rad=0.14, zorder=7)
     rbox(ax, 53.8, 19.8, 8.6, 2.1, fc="#fef2f2", ec="#f87171", lw=1.2, r=0.5, zorder=8)
     ax.text(58.1, 20.85, r"$\mathrm{sg}(z_t)$", ha="center", va="center",
             color="#dc2626", fontsize=8.6, fontweight="bold", zorder=9)
 
-    # Morphism m_hat_t box
+    # Centered Bilinear Tangent Head box
     rbox(ax, 62.4, 4.8, 15.0, 10.8, fc="#f3e8ff", ec="#7c3aed", lw=2.0, r=0.8, zorder=4)
-    ax.text(69.9, 13.4, "Tangent Morphism", ha="center", va="center",
-            color="#5b21b6", fontsize=8.7, fontweight="bold", zorder=6)
-    ax.text(69.9, 10.2, r"$\hat{m}_t = \gamma\, J_\psi\, v_{\mathrm{dir}}$", ha="center", va="center",
-            color="#2e1065", fontsize=10.8, fontweight="bold", zorder=6)
-    ax.text(69.9, 6.8, "Zero-bias linear in " + r"$v_{\mathrm{dir}}$", ha="center", va="center",
-            color="#6d28d9", fontsize=7.7, fontweight="bold", zorder=6)
+    ax.text(69.9, 13.4, "Centered Tangent Head", ha="center", va="center",
+            color="#5b21b6", fontsize=8.5, fontweight="bold", zorder=6)
+    ax.text(69.9, 10.1, r"$\hat{m}_t = W e_c + J_\psi P e_c$", ha="center", va="center",
+            color="#2e1065", fontsize=9.8, fontweight="bold", zorder=6)
+    ax.text(69.9, 6.8, r"Linear in $e_c$ · Zero templates", ha="center", va="center",
+            color="#6d28d9", fontsize=7.5, fontweight="bold", zorder=6)
 
-    arrow(ax, 59.9, 14.0, 62.2, 12.2, color="#60a5fa", lw=1.8)
-    arrow(ax, 59.9, 7.0, 62.2, 8.6, color="#f59e0b", lw=1.8)
+    arrow(ax, 59.9, 10.7, 62.2, 10.7, color="#7c3aed", lw=2.0)
 
     # ---------------- ALIGNMENT LOSS BADGE (BETWEEN Delta z_t AND m_hat_t) ----------------
     arrow(ax, 70.1, 24.9, 70.1, 15.8, color="#10b981", lw=2.4, style="<|-|>", mut=14, zorder=7)
@@ -248,7 +241,7 @@ def main():
     ax.text(89.5, 26.6, r"$G_\phi(z_t,\; \hat{m}_t,\; a_{t-1})$", ha="center", va="center",
             color="#0f766e", fontsize=9.1, fontweight="bold", zorder=6)
     rbox(ax, 84.1, 21.5, 10.8, 2.6, fc="#ffffff", ec="#14b8a6", lw=1.1, r=0.5, zorder=5)
-    ax.text(89.5, 22.8, "~2 ms  ·  No CEM", ha="center", va="center",
+    ax.text(89.5, 22.8, "1.62 ms  ·  No CEM", ha="center", va="center",
             color="#0f766e", fontsize=8.1, fontweight="bold", zorder=6)
 
     # Action Chunk output block

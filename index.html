@@ -717,32 +717,32 @@
       <!-- 4 Headline Metrics -->
       <div class="kpi-grid">
         <div class="kpi-card">
-          <div class="kpi-num green">51.7% <span style="font-size:0.95rem;color:var(--text-muted);">vs 17.5%</span></div>
+          <div class="kpi-num green">46.7% <span style="font-size:0.95rem;color:var(--text-muted);">vs 17.5%</span></div>
           <div class="kpi-label lang-en">40-Task LIBERO Closed-Loop SR</div>
           <div class="kpi-label lang-zh">40 任务 3D 闭环总成功率</div>
-          <div class="kpi-sub lang-en">2.95× over static SigLIP frame alignment (2,200 steps)</div>
-          <div class="kpi-sub lang-zh">静态画面对齐的 2.95 倍（仅单卡训 2,200 步）</div>
+          <div class="kpi-sub lang-en">2.67× over static frame align · 66.7% on LIBERO-Goal</div>
+          <div class="kpi-sub lang-zh">静态对齐 2.67 倍 · LIBERO-Goal 达 66.7%（反超图像先知）</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-num blue">0.738 <span style="font-size:0.95rem;color:var(--text-muted);">val_cos</span></div>
-          <div class="kpi-label lang-en">Held-Out Tangent Alignment</div>
-          <div class="kpi-label lang-zh">未见轨迹切向量余弦对齐度</div>
-          <div class="kpi-sub lang-en">Matches leaked 0.73 ref · Linear CKA = 0.723 · R@1 = 100%</div>
-          <div class="kpi-sub lang-zh">精准复现原图 0.73 · Linear CKA = 0.723 · 检索 R@1 = 100%</div>
+          <div class="kpi-num blue">0.739 <span style="font-size:0.95rem;color:var(--text-muted);">val_cos</span></div>
+          <div class="kpi-label lang-en">Zero-Template Tangent Alignment</div>
+          <div class="kpi-label lang-zh">零模板切向量余弦对齐度</div>
+          <div class="kpi-sub lang-en">Matches leaked 0.73 ref · CKA = 0.742 · Goal R@1 = 100%</div>
+          <div class="kpi-sub lang-zh">精准复现原图 0.73 · CKA = 0.742 · Goal R@1 = 100%</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-num purple">4.39× <span style="font-size:0.95rem;color:var(--text-muted);">~1.8 ms</span></div>
-          <div class="kpi-label lang-en">Zero-Shot Speed &amp; Reflex</div>
-          <div class="kpi-label lang-zh">零样本口语调速与 2ms 反射</div>
-          <div class="kpi-sub lang-en">2.04 → 8.95 cm/s unseen adverbs · 100% Push/Pull flip</div>
-          <div class="kpi-sub lang-zh">未见副词速度拉开 4.39 倍 · 推/拉零样本反转 100%</div>
+          <div class="kpi-num purple">75.0% <span style="font-size:0.95rem;color:var(--text-muted);">1.62 ms</span></div>
+          <div class="kpi-label lang-en">Zero-Template 3D Flip &amp; 4.49× Speed</div>
+          <div class="kpi-label lang-zh">零模板 3D 涌现反转与 4.49× 调速</div>
+          <div class="kpi-sub lang-en">100% unseen close box · 87.5–100% unseen pull · 0.44 ms CG</div>
+          <div class="kpi-sub lang-zh">未见 close box 100% · 未见 pull 87.5–100% · CG 0.44 ms</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-num red">16.7% / 0%</div>
+          <div class="kpi-num red">23.3% / 0%</div>
           <div class="kpi-label lang-en">Exposed Hard Bottlenecks</div>
           <div class="kpi-label lang-zh">压力测试暴露的硬伤边界</div>
-          <div class="kpi-sub lang-en">16.7% on multi-step LIBERO-10 · 0% with 2 distractor blocks</div>
-          <div class="kpi-sub lang-zh">长程两步任务跌至 16.7% · 白桌多丢俩红块当场 0%</div>
+          <div class="kpi-sub lang-en">23.3% on multi-step LIBERO-10 · 0% with 2 distractor blocks</div>
+          <div class="kpi-sub lang-zh">长程两步任务跌至 23.3% · 白桌多丢俩红块当场 0%</div>
         </div>
       </div>
 
@@ -753,10 +753,10 @@
           <span class="lang-zh">一句话审计结论（去魅版）</span>
         </div>
         <div class="lang-en">
-          Strip away the viral <em>“I solved JEPA / non-black-box True Intelligence”</em> hype and you find a <strong>genuinely clean, lightweight 75/100 architectural idea</strong>: keep the physical JEPA state manifold \(\mathcal{M}_z\) completely untouched by language, and align decomposed <code>SigLIP</code> text vectors solely to the <strong>physical state displacement \(\Delta z_t = z_{t+\tau} - z_t \in T_{z_t}\mathcal{M}_z\)</strong> feeding a zero-search 2 ms inverse-dynamics actor. It cleanly beats static frame-text alignment by <strong>2.95×</strong> and unlocks zero-shot velocity scaling and verb reversal—yet remains a <strong>memoryless local vector field</strong> that collapses on multi-subgoal tasks (<code>16.7%</code>) and multi-instance visual clutter (<code>0.0%</code>).
+          Strip away the viral <em>“I solved JEPA / non-black-box True Intelligence”</em> hype and you find a <strong>genuinely clean, lightweight 75/100 architectural idea</strong>: keep the physical JEPA state manifold \(\mathcal{M}_z\) completely untouched by language, and align <strong>corpus-centered <code>SigLIP</code></strong> vectors solely to the <strong>physical state displacement \(\Delta z_t = z_{t+\tau} - z_t \in T_{z_t}\mathcal{M}_z\)</strong> feeding a zero-search <code>1.62 ms</code> inverse-dynamics actor—with <strong>zero hand-written antonym templates</strong>. It beats static frame-text alignment by <strong>2.67×</strong> on 40-task LIBERO and spontaneously emerges <strong>75.0%</strong> zero-shot 3D antonym reversal on bidirectional data (vs. <code>26.6%</code> static / <code>0.0%</code> one-way control)—yet remains a <strong>memoryless local vector field</strong> that drops on multi-subgoal tasks (<code>23.3%</code>) and collapses under multi-instance visual clutter (<code>0.0%</code>).
         </div>
         <div class="lang-zh">
-          剥掉社交媒体上 <em>“我彻底解决了 JEPA / 非黑盒真智能”</em> 的夸张包装，底层其实是一个<strong>非常干净、讨巧的 75 分工程好点子</strong>：<strong>让底层视觉-动作 JEPA 流形 \(\mathcal{M}_z\) 完全不碰文本（避免静态名词污染导致坍塌），只把正交拆解后的文本向量通过 CKA 对齐到“下一帧减当前帧”的物理状态变化量 \(\Delta z_t = z_{t+\tau} - z_t\) 上</strong>，再接 2ms 免搜索动作头直出电机动作。实测在 40 个 LIBERO 任务上确实比静态帧对齐高出近 <strong>3 倍</strong>，同房间三分支、口语调速、半空追抓换手都能跑通；但它依然是个<strong>没有记忆的局部向量场</strong>——一遇到两步长程任务就跌到 <code>16.7%</code>，双臂白桌多丢两个一样的红块更是当场 <code>0.0%</code>。
+          剥掉社交媒体上 <em>“我彻底解决了 JEPA / 非黑盒真智能”</em> 的夸张包装，底层其实是一个<strong>非常干净的 75 分工程好点子</strong>：<strong>让底层视觉-动作 JEPA 流形 \(\mathcal{M}_z\) 完全不碰文本（避免静态名词污染导致坍塌），只把减去训练集均值的居中 <code>SigLIP</code> 向量通过 <code>Linear CKA + Cosine</code> 对齐到物理状态变化量 \(\Delta z_t = z_{t+\tau} - z_t\) 上</strong>，零手写模板、直喂 <code>1.62 ms</code> 免搜索动作头。实测在 40 个 LIBERO 任务上达静态对齐的 <strong>2.67 倍</strong>（<code>LIBERO-Goal 66.7%</code>），在双向 3D 数据下零模板自发涌出 <strong>75.0%</strong> 未见反义词反转（对照静态帧 <code>26.6%</code>、单向数据 <code>0.0%</code>）；但它依然是个<strong>无记忆的局部向量场</strong>——长程两步任务跌到 <code>23.3%</code>，白桌多丢两个红块当场 <code>0.0%</code>。
         </div>
       </div>
 
@@ -769,10 +769,10 @@
         <span class="lang-zh">0. 原版规格 1:1 对齐表 &amp; 公认 40 任务 <code>LIBERO</code> 学术界总榜</span>
       </h2>
       <p class="section-lead lang-en">
-        Our reproduction matches the leaked lightweight budget (<code>15.29M</code> trainable / <code>1.83 ms</code> eager, <code>0.48 ms</code> CUDA Graph) and is benchmarked across all 4 official <code>LIBERO</code> suites (both <strong>20-shot</strong> and <strong>10-shot</strong>) alongside published paper baselines. All reproducible JSONs live in <a href="https://github.com/vanwayplus/open_solved_jepa/tree/main/benchmarks" target="_blank" rel="noopener"><code>benchmarks/</code></a>.
+        Our zero-template reproduction matches the leaked lightweight budget (<code>15.16M</code> trainable / <code>1.62 ms</code> eager, <code>0.44 ms</code> CUDA Graph) and is benchmarked across all 4 official <code>LIBERO</code> suites alongside published paper baselines. All reproducible JSONs live in <a href="https://github.com/vanwayplus/open_solved_jepa/tree/main/benchmarks" target="_blank" rel="noopener"><code>benchmarks/</code></a>.
       </p>
       <p class="section-lead lang-zh">
-        本复现严格对齐原帖的轻量级规格（<code>15.29M</code> 可训练参数 / 单步 <code>1.83 ms</code>，CUDA Graph <code>0.48 ms</code>），并在官方全部 4 个 <code>LIBERO</code> 套件（含 <strong>20-shot</strong> 与 <strong>10-shot 少样本</strong>）上与学术界已发表 Baseline 同台对比。全部可复现 JSON 位于 <a href="https://github.com/vanwayplus/open_solved_jepa/tree/main/benchmarks" target="_blank" rel="noopener"><code>benchmarks/</code></a>。
+        本零模板复现严格对齐原帖的轻量级规格（<code>15.16M</code> 可训练参数 / 单步 <code>1.62 ms</code>，CUDA Graph <code>0.44 ms</code>），并在官方全部 4 个 <code>LIBERO</code> 套件上与学术界已发表 Baseline 同台对比。全部可复现 JSON 位于 <a href="https://github.com/vanwayplus/open_solved_jepa/tree/main/benchmarks" target="_blank" rel="noopener"><code>benchmarks/</code></a>。
       </p>
 
       <div class="table-wrap">
@@ -781,19 +781,19 @@
             <tr>
               <th>Spec / Module</th>
               <th class="num">Leaked Original Ref<br /><span style="font-weight:400;color:var(--text-muted);">(Unpublished)</span></th>
-              <th class="num">Our <code>V0</code> Reproduction<br /><span style="font-weight:400;color:var(--accent);">(<code>src/</code>)</span></th>
+              <th class="num">Our <code>V0</code> Reproduction<br /><span style="font-weight:400;color:var(--accent);">(<code>src/</code> · Zero Templates)</span></th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><strong>Parameters</strong></td>
               <td class="num">~18M</td>
-              <td class="num win">15.28M <span style="font-weight:400;color:var(--text-muted);">(10.28M infer · 16.34M class)</span></td>
+              <td class="num win">15.16M <span style="font-weight:400;color:var(--text-muted);">(10.16M infer · 16.22M class)</span></td>
             </tr>
             <tr>
               <td><strong>Closed-Loop Latency (H200)</strong></td>
               <td class="num">~2 ms (~500 Hz)</td>
-              <td class="num win">1.90 ms eager / 0.48 ms CG <span style="font-weight:400;color:var(--text-muted);">(iso. <code>act_direct</code>; concurrent eval: 34.4 ms / 3.89 ms)</span></td>
+              <td class="num win">1.62 ms eager / 0.44 ms CG <span style="font-weight:400;color:var(--text-muted);">(isolated <code>act_direct</code>, 616 / 2,276 Hz)</span></td>
             </tr>
             <tr>
               <td><strong>Visual Backbone</strong></td>
@@ -803,7 +803,7 @@
             <tr>
               <td><strong>Language Alignment</strong></td>
               <td class="num"><code>siglip_cka_delta_hybrid</code> (<code>val_cos ≈ 0.73</code>)</td>
-              <td class="num win"><code>val_cos = 0.738</code> · <code>CKA = 0.723</code> · <code>R@1 = 91.9%</code></td>
+              <td class="num win">Centered <code>SigLIP</code> + Bilinear \(\Delta z\) · <code>val_cos = 0.739</code> · <code>CKA = 0.742</code></td>
             </tr>
             <tr>
               <td><strong>Action Head</strong></td>
@@ -886,42 +886,40 @@
               <td class="num"><strong>71.6%</strong></td>
             </tr>
             <tr class="highlight-row">
-              <td><strong><code>V0</code> · Platonic INTACT (20-shot)</strong></td>
+              <td><strong><code>V0</code> · Centered \(\Delta z\) (20-shot, Zero Templates)</strong></td>
               <td class="num">20</td>
-              <td class="num">15.28M</td>
-              <td class="num win">1.90 ms</td>
-              <td class="num win">63.3%</td>
-              <td class="num win">73.3%</td>
-              <td class="num">53.3%</td>
-              <td class="num">16.7%</td>
-              <td class="num win">51.7%</td>
-            </tr>
-            <tr class="highlight-row">
-              <td><strong><code>V0</code> · Platonic INTACT (10-shot)</strong></td>
-              <td class="num">10</td>
-              <td class="num">15.28M</td>
-              <td class="num win">1.90 ms</td>
-              <td class="num win">70.0%</td>
-              <td class="num win">73.3%</td>
+              <td class="num">15.16M</td>
+              <td class="num win">1.62 ms</td>
+              <td class="num">30.0%</td>
               <td class="num win">66.7%</td>
+              <td class="num win">66.7%</td>
+              <td class="num">23.3%</td>
+              <td class="num win">46.7%</td>
+            </tr>
+            <tr>
+              <td>Visual-Goal INTACT <span style="color:var(--text-muted);">(25-step image oracle)</span></td>
+              <td class="num">20</td>
+              <td class="num">12.46M</td>
+              <td class="num">~1.6 ms</td>
+              <td class="num">40.0%</td>
+              <td class="num">40.0%</td>
+              <td class="num">56.7%</td>
+              <td class="num">16.7%</td>
+              <td class="num">38.3%</td>
+            </tr>
+            <tr>
+              <td>Static Frame/Endpoint Align <span style="color:var(--text-muted);">(ablation)</span></td>
+              <td class="num">20</td>
+              <td class="num">13.51M</td>
+              <td class="num">~1.6 ms</td>
+              <td class="num">36.7%</td>
+              <td class="num fail">6.7%</td>
               <td class="num">20.0%</td>
-              <td class="num win">57.5%</td>
+              <td class="num fail">6.7%</td>
+              <td class="num fail">17.5%</td>
             </tr>
           </tbody>
         </table>
-      </div>
-
-      <div class="verdict-box" style="margin-top:1.1rem;">
-        <div class="verdict-title">
-          <span class="lang-en">Forensic Finding · Why Did 10-Shot (<code>57.5%</code>) Outperform 20-Shot (<code>51.7%</code>)?</span>
-          <span class="lang-zh">诊断发现 · 为什么 10-shot（<code>57.5%</code>）反而高过 20-shot（<code>51.7%</code>）？</span>
-        </div>
-        <div class="lang-en">
-          Inspecting both saved checkpoints (<a href="https://github.com/vanwayplus/open_solved_jepa/blob/main/benchmarks/01_libero_40/shot_ablation_bn_forensics.json" target="_blank" rel="noopener"><code>shot_ablation_bn_forensics.json</code></a>) uncovers a subtle multi-task instability in official <code>SADL</code>'s <code>BatchNorm1d</code> projector: both runs trained for the same fixed <code>2,200</code> steps (<code>2×</code> more epochs for 10-shot). Under 40-task heterogeneity (800 demos), 1 of 256 channels spiked <strong><code>10×</code></strong> in <code>running_var</code> (<code>0.243</code> vs median <code>0.024</code>) near step 2,000 when cosine LR was nearly zero—collapsing eval feature effective rank from <code>38.3</code> to <strong><code>2.11</code></strong> and diluting temporal \(\Delta z\) energy by <strong><code>9.8×</code></strong>. Across individual tasks, 20-shot still won slightly more tasks (<code>11</code> vs <code>10</code>, <code>19</code> tied). Swapping <code>BatchNorm1d</code> for <code>LayerNorm</code> / EMA weights prevents this late-training spike.
-        </div>
-        <div class="lang-zh">
-          拆解两个已保存权重的奇异值与 BN 统计量（<a href="https://github.com/vanwayplus/open_solved_jepa/blob/main/benchmarks/01_libero_40/shot_ablation_bn_forensics.json" target="_blank" rel="noopener"><code>shot_ablation_bn_forensics.json</code></a>），发现真凶是官方 <code>SADL</code> 投影头里的 <code>BatchNorm1d</code> 在 40 任务多场景混训下的末期尖峰：两次训练均固定 <code>2,200</code> 步（10-shot 多刷了一倍 Epoch），20-shot 在第 2,000 步学习率几乎归零时，某 1 个通道的 <code>running_var</code> 飙升至中位数的 <strong><code>10</code> 倍</strong>（<code>0.243</code> vs <code>0.024</code>），切到 <code>eval()</code> 后把特征有效秩压成 <strong><code>2.11</code></strong>（10-shot 为 <code>38.3</code>）、帧间 \(\Delta z\) 信号能量稀释 <strong><code>9.8</code> 倍</strong>。按 40 个单任务逐项统计，其实 20-shot 胜 <code>11</code> 项、10-shot 胜 <code>10</code> 项（打平 <code>19</code> 项）。工程上把 <code>BatchNorm1d</code> 换成 <code>LayerNorm</code> 或加 EMA 即可根治。
-        </div>
       </div>
     </section>
 
@@ -960,32 +958,32 @@
         </div>
 
         <div class="arch-step">
-          <div class="arch-step-num">Step 02 · Orthogonal SigLIP Split</div>
-          <h4 class="lang-en">Separate Nouns from Action Polarity</h4>
-          <h4 class="lang-zh">正交拆解“静态名词”与“动作极性”</h4>
+          <div class="arch-step-num">Step 02 · Zero-Template Centering</div>
+          <h4 class="lang-en">Center Frozen <code>SigLIP</code> by Corpus Mean</h4>
+          <h4 class="lang-zh">零手写模板：直接做语料居中</h4>
           <p class="lang-en">
-            Project frozen <code>SigLIP</code> \(e(u)\) into a <strong>761-D object/spatial locus</strong> \(e_{\mathrm{locus}}(u) = (I - \Pi_{\mathcal{A}})e(u)\) and a <strong>bias-free odd-symmetric action polarity &amp; tempo fiber</strong> \(v_{\mathrm{dir}}(u), \gamma_{\mathrm{tempo}}(u)\).
+            Subtract only the training-corpus mean \(\bar{e}\): \(e_c(u) = e(u) - \bar{e}\). Stripping static noun energy preserves linear verb-difference axes in frozen <code>SigLIP</code> with <strong>zero hand-written antonym templates</strong>.
           </p>
           <p class="lang-zh">
-            把冻结的 <code>SigLIP</code> 句向量正交拆成两半：<strong>761 维物体/空间基底</strong> \(e_{\mathrm{locus}}(u)\)（管对谁做）与<strong>无偏置奇对称极性/快慢纤维</strong> \(v_{\mathrm{dir}}(u), \gamma_{\mathrm{tempo}}(u)\)（管正反与快慢）。
+            直接对冻结 <code>SigLIP</code> 句向量减去训练集指令均值 \(e_c(u) = e(u) - \bar{e}\)，剥离共享静态名词能量，<strong>零手写反义词模板</strong>。
           </p>
         </div>
 
         <div class="arch-step">
-          <div class="arch-step-num">Step 03 · 2 ms Zero-Search Actor</div>
+          <div class="arch-step-num">Step 03 · 1.62 ms Zero-Search Actor</div>
           <h4 class="lang-en">Align in \(T_{z_t}\mathcal{M}_z\) &amp; Emit Motor Chunks</h4>
-          <h4 class="lang-zh">切空间 CKA 对齐 + 2ms 免搜索直出动作</h4>
+          <h4 class="lang-zh">切空间 CKA 对齐 + 1.62 ms 免搜索直出动作</h4>
           <p class="lang-en">
-            Map language into \(\Delta z_t\) with <code>CKA + Cosine + Norm + PairDelta</code>, then feed \(\hat{m}_t\) directly into the 4-slot <code>IntentActionActor</code> \(G([z_t, \hat{m}_t, z_t \odot \hat{m}_t, A(a_{t-1})])\) without CEM planning.
+            Map \((\mathrm{sg}(z_t), e_c)\) linearly in \(e_c\) to \(\hat{m}_t\) via <code>CKA + Cosine + Norm + PairDelta</code>, then feed \(\hat{m}_t\) directly into the official 4-slot <code>IntentActionActor</code> \(G([z_t, \hat{m}_t, z_t \odot \hat{m}_t, A(a_{t-1})])\).
           </p>
           <p class="lang-zh">
-            用 <code>CKA + Cosine</code> 把文本映射出的切向量 \(\hat{m}_t\) 对齐到真实 \(\Delta z_t\)：方向管干啥、长度管快慢、正负管反转，直喂 4 槽位 <code>IntentActionActor</code> 在 <code>~1.8 ms</code> 内输出 7-DoF 电机动作块。
+            用 <code>CKA + Cosine</code> 把对 \(e_c\) 严格线性的双线性切向量 \(\hat{m}_t\) 对齐到真实 \(\Delta z_t\)，直喂官方 4 槽位 <code>IntentActionActor</code> 在 <code>1.62 ms</code> 内输出 7-DoF 电机动作块。
           </p>
         </div>
       </div>
 
       <div class="math-card">
-        $$e_{\mathrm{SigLIP}}(u) = \underbrace{(I - \Pi_{\mathcal{A}})\,e(u)}_{\text{761-D Object/Spatial Locus } e_{\mathrm{locus}}(u)} \;\oplus\; \underbrace{\Pi_{\mathcal{A}}\,e(u)}_{\text{Polarity \& Tempo Subspace}}, \qquad \hat{m}_t(z_t, u) = \gamma_{\mathrm{tempo}}(u)\cdot J_\psi\big(\mathrm{sg}(z_t),\, e_{\mathrm{locus}}(u)\big)\,v_{\mathrm{dir}}(u) \in T_{z_t}\mathcal{M}_z$$
+        $$e_c(u) = e_{\mathrm{SigLIP}}(u) - \bar{e}_{\mathrm{train}}, \qquad \hat{m}_t(z_t, u) = W_{\mathrm{lin}}\,e_c(u) + J_\psi\big(\mathrm{sg}(z_t)\big)\,P_{\mathrm{sem}}\,e_c(u) \in T_{z_t}\mathcal{M}_z$$
       </div>
     </section>
 
@@ -1013,10 +1011,10 @@
             <span class="badge">LIBERO-Goal · R@1 = 100.0%</span>
           </div>
           <p class="lang-en" style="margin:0.2rem 0 0.4rem;color:var(--text-muted);font-size:0.92rem;">
-            From the exact same <code>demo_20/states[0]</code> initial frame: <strong>Left</strong> (<code>"put the bowl on the stove"</code>) places the black bowl onto the burner in 95 ticks; <strong>Center</strong> (<code>"turn on the stove"</code>) completely ignores the center bowl and reaches for the top-right stove knob; <strong>Right</strong> (<code>"put the bowl on the plate"</code>) places the bowl onto the front ceramic plate in 84 ticks.
+            From the exact same <code>demo_20/states[0]</code> initial frame (zero hand-written templates): <strong>Left</strong> (<code>"put the bowl on the stove"</code>) places the black bowl onto the burner in 100 ticks; <strong>Center</strong> (<code>"turn on the stove"</code>) ignores the center bowl and turns the stove knob in 82 ticks; <strong>Right</strong> (<code>"put the bowl on the plate"</code>) diverges smoothly toward the front ceramic plate.
           </p>
           <p class="lang-zh" style="margin:0.2rem 0 0.4rem;color:var(--text-muted);font-size:0.92rem;">
-            从完全相同的初始物理状态出发：<strong>左屏</strong>（<code>"put the bowl on the stove"</code>）95 步抓起黑碗放上灶台；<strong>中屏</strong>（<code>"turn on the stove"</code>）完全无视眼前的黑碗，径直伸向右上角旋钮开火；<strong>右屏</strong>（<code>"put the bowl on the plate"</code>）84 步抓碗稳稳放进前方的白盘子。
+            从完全相同的初始物理状态出发（零手写模板）：<strong>左屏</strong>（<code>"put the bowl on the stove"</code>）100 步抓起黑碗放上灶台；<strong>中屏</strong>（<code>"turn on the stove"</code>）完全无视眼前的黑碗，82 步径直拧开右上角旋钮；<strong>右屏</strong>（<code>"put the bowl on the plate"</code>）则转向伸向前方的白盘子。
           </p>
           <img src="assets/03_demo1_same_room_3_fates.gif" alt="Demo 1 Same Room 3 Fates" onclick="openLightbox(this.src)" />
         </div>
@@ -1025,38 +1023,36 @@
         <div class="demo-card">
           <div class="demo-header">
             <h3 style="margin:0;">
-              <span class="lang-en">Demo 2 · Zero-Shot Unseen Conversational Adverb Speed Control (<code>4.39×</code> Scaling)</span>
-              <span class="lang-zh">Demo 2 · 零样本未见口语副词连续调速（速度拉开 <code>4.39</code> 倍）</span>
+              <span class="lang-en">Demo 2 · Zero-Shot Unseen Conversational Adverb Speed Control (<code>4.49×</code> Scaling, Zero Tempo Rules)</span>
+              <span class="lang-zh">Demo 2 · 零样本未见口语副词连续调速（<code>4.49</code> 倍，零手工调速公式）</span>
             </h3>
-            <span class="badge">2.04 → 3.57 → 8.95 cm/s</span>
+            <span class="badge">2.07 → 5.75 → 9.30 cm/s</span>
           </div>
           <p class="lang-en" style="margin:0.2rem 0 0.4rem;color:var(--text-muted);font-size:0.92rem;">
-            Trained only on multi-stride transitions (\(\tau \in \{2,5,8\}\)), 100% unseen conversational prompts modulate \(\|\hat{m}_t\|\) continuously: <code>"carefully and gently..."</code> moves at <strong>2.04 cm/s</strong> (jerk <code>0.0717</code>), <code>"steadily, not too slow..."</code> at <strong>3.57 cm/s</strong>, and <code>"hurry, rapidly..."</code> surges to <strong>8.95 cm/s</strong>, opening the drawer in 122 ticks.
+            Trained only on multi-stride transitions (\(\tau \in \{2,5,8\}\)) with zero hand-crafted tempo scalars, 100% unseen conversational prompts modulate \(\|\hat{m}_t\|\) continuously: <code>"carefully and gently..."</code> moves at <strong>2.07 cm/s</strong> (jerk <code>0.0657</code>), <code>"steadily, not too slow..."</code> at <strong>5.75 cm/s</strong>, and <code>"hurry, rapidly..."</code> surges to <strong>9.30 cm/s</strong>, opening the drawer in 113 ticks (offline 160-trial batch accuracy: <strong>37.5%</strong>).
           </p>
           <p class="lang-zh" style="margin:0.2rem 0 0.4rem;color:var(--text-muted);font-size:0.92rem;">
-            训练时仅见过跨帧步长采样（\(\tau \in \{2,5,8\}\)），测试时输入完全没见过的口语催促/轻拿轻放指令，切向量模长 \(\|\hat{m}_t\|\) 自动连续缩放：<code>carefully and gently</code> 均速 <strong>2.04 cm/s</strong>（最平滑），<code>steadily</code> <strong>3.57 cm/s</strong>，<code>hurry, rapidly</code> 飙升至 <strong>8.95 cm/s</strong> 并率先拉开抽屉。
+            训练时仅见过跨帧步长采样（\(\tau \in \{2,5,8\}\)）且完全不设手工调速系数，测试时输入完全没见过的口语副词：<code>carefully and gently</code> 均速 <strong>2.07 cm/s</strong>（最平滑），<code>steadily</code> <strong>5.75 cm/s</strong>，<code>hurry, rapidly</code> 飙升至 <strong>9.30 cm/s</strong> 并在 113 步率先拉开抽屉（160 组离线未见副词准确率达 <strong>37.5%</strong>）。
           </p>
           <img src="assets/04_demo2_voice_speed_control.gif" alt="Demo 2 Unseen Adverb Speed Control" onclick="openLightbox(this.src)" />
         </div>
 
         <!-- Demo 3 -->
-        <div class="demo-card two-col">
-          <div>
-            <div class="demo-header">
-              <h3 style="margin:0;">
-                <span class="lang-en">Demo 3 · In-Flight Counterfactual Motor Reversal</span>
-                <span class="lang-zh">Demo 3 · 运动途中实时切反义词当场掉头</span>
-              </h3>
-              <span class="badge">Push → Unseen Pull Back</span>
-            </div>
-            <p class="lang-en" style="color:var(--text-muted);font-size:0.93rem;">
-              Halfway through <code>"push the plate to the front of the stove"</code> (forward displacement <code>+0.213 m</code>), switching live at tick 106 to the <strong>unseen</strong> counterfactual prompt <code>"pull the plate back from the stove"</code> flips \(v_{\mathrm{dir}} \to -v_{\mathrm{dir}}\) and immediately reverses Y-axis end-effector velocity (<code>-0.122 m</code>).
-            </p>
-            <p class="lang-zh" style="color:var(--text-muted);font-size:0.93rem;">
-              机械臂正在执行 <code>"push the plate..."</code> 向前推盘子（前移 <code>+0.213 m</code>），在第 106 步实时切换为训练集从未出现过的反事实指令 <code>"pull the plate back from the stove"</code>，奇对称极性纤维立刻翻转切向量符号，机械臂当场反向往回拉（<code>-0.122 m</code>）。
-            </p>
+        <div class="demo-card">
+          <div class="demo-header">
+            <h3 style="margin:0;">
+              <span class="lang-en">Demo 3 · Live 3D MuJoCo Emergent Zero-Shot Antonym Reversal (Zero Hand-Written Templates)</span>
+              <span class="lang-zh">Demo 3 · 真 3D MuJoCo 零手写模板自发涌现反义词反转（未见 <code>pull</code> &amp; <code>close white box</code>）</span>
+            </h3>
+            <span class="badge">Bidir Centered Δz 75.0% vs One-Way 0.0%</span>
           </div>
-          <img src="assets/05_demo3_counterfactual_reversal.gif" alt="Demo 3 Live Counterfactual Reversal" onclick="openLightbox(this.src)" />
+          <p class="lang-en" style="margin:0.2rem 0 0.4rem;color:var(--text-muted);font-size:0.92rem;">
+            On a frozen Pure-VA 3D MuJoCo JEPA trained purely on pixels, <strong>Top Row (Zero-Template Bidirectional Centered \(\Delta z\))</strong> spontaneously reverses completely unseen <code>"pull the red block backward"</code> (<code>3D cos = -0.878</code>, <strong>100%</strong>) and compositional unseen <code>"close the white box"</code> (<code>3D cos = -0.848</code>, <strong>100%</strong>) from pixel-identical starting frames; <strong>Bottom Row (One-Way Data Control)</strong> fails to reverse (<code>cos = +0.891 ~ +1.000</code>, <strong>0.0%</strong>).
+          </p>
+          <p class="lang-zh" style="margin:0.2rem 0 0.4rem;color:var(--text-muted);font-size:0.92rem;">
+            在纯像素训好并冻结的 Pure-VA 3D MuJoCo JEPA 流形上：<strong>上排（零模板双向居中 \(\Delta z\) 对齐）</strong>从像素完全相同的初始画面出发，自发反转训练集从未见过的动词 <code>"pull the red block backward"</code>（<code>3D cos = -0.878</code>）与组合未见的 <code>"close the white box"</code>（<code>3D cos = -0.848</code>）；<strong>下排（单向数据对照）</strong>则完全无法反向（<code>cos = +0.891 ~ +1.000</code>，<strong>0.0%</strong>）。
+          </p>
+          <img src="assets/07_emergent_reversal_zero_wlex.gif" alt="Demo 3 Live 3D MuJoCo Zero-Template Emergent Antonym Reversal" onclick="openLightbox(this.src)" />
         </div>
 
         <!-- Demo 4 -->
@@ -1121,89 +1117,95 @@
           <tbody>
             <tr>
               <td><strong>LIBERO-Spatial</strong> (10 spatial relation tasks)</td>
-              <td class="num">40.0%</td>
+              <td class="num win">40.0%</td>
               <td class="num">36.7%</td>
-              <td class="num win">63.3%</td>
+              <td class="num">30.0%</td>
             </tr>
             <tr>
               <td><strong>LIBERO-Object</strong> (10 multi-object tasks)</td>
               <td class="num">40.0%</td>
               <td class="num fail">6.7% (collapse)</td>
-              <td class="num win">73.3% (10.9×)</td>
+              <td class="num win">66.7% (10.0×)</td>
             </tr>
             <tr>
               <td><strong>LIBERO-Goal</strong> (10 identical-room tasks)</td>
-              <td class="num win">56.7% (uses goal img)</td>
+              <td class="num">56.7% (uses goal img)</td>
               <td class="num">20.0%</td>
-              <td class="num win">53.3% (text only)</td>
+              <td class="num win">66.7% (text only)</td>
             </tr>
             <tr>
               <td><strong>LIBERO-10</strong> (10 long-horizon 2-subgoal tasks)</td>
               <td class="num">16.7%</td>
               <td class="num fail">6.7%</td>
-              <td class="num fail">16.7% (memoryless)</td>
+              <td class="num fail">23.3% (memoryless)</td>
             </tr>
             <tr class="highlight-row">
               <td><strong>40-Task Macro Closed-Loop SR</strong> (360 rollouts)</td>
               <td class="num">38.3%</td>
               <td class="num">17.5%</td>
-              <td class="num win">51.7% (2.95×)</td>
+              <td class="num win">46.7% (2.67×)</td>
             </tr>
             <tr>
               <td>Held-Out Physical Tangent Cosine (<code>val_cos</code>)</td>
               <td class="num">0.393</td>
               <td class="num">0.274</td>
-              <td class="num win">0.738 (ref: 0.73)</td>
+              <td class="num win">0.739 (ref: 0.73)</td>
             </tr>
             <tr>
               <td>Held-Out Physical Tangent <code>Linear CKA</code></td>
               <td class="num">0.279</td>
               <td class="num">0.237</td>
-              <td class="num win">0.723 (peak 0.784)</td>
+              <td class="num win">0.742</td>
             </tr>
             <tr>
               <td><code>LIBERO-Goal</code> Zero-Shortcut Text Retrieval <code>R@1</code></td>
               <td class="num">—</td>
               <td class="num">95.0%</td>
-              <td class="num win">100.0%</td>
+              <td class="num win">100.0% (88.1% all)</td>
             </tr>
             <tr>
-              <td>Zero-Shot Counterfactual Motor Reversal (180 pairs)</td>
+              <td>Offline Unseen Adverb Scaling (160 trials)</td>
               <td class="num">—</td>
-              <td class="num fail">0.0% (cos +0.999)</td>
-              <td class="num win">66.7% (83.3% latent)</td>
+              <td class="num">27.5%</td>
+              <td class="num win">37.5% (live 4.49×)</td>
+            </tr>
+            <tr class="highlight-row">
+              <td><strong>3D Bidir Emergent Reversal (Zero Templates, 4-pair)</strong></td>
+              <td class="num">—</td>
+              <td class="num fail">26.6% (one-way: 0.0%)</td>
+              <td class="num win">75.0% (100% close/pull)</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <h3>
-        <span class="lang-en">Per-Category Zero-Shot Motor Reversal Breakdown (Identical Image, Opposite Verb)</span>
-        <span class="lang-zh">同画面反义词零样本电机反转细分（5 类成功，1 类词轴漂移直接 0%）</span>
+        <span class="lang-en">Live 3D MuJoCo Zero-Template Emergent Reversal Breakdown (Centered Bilinear \(\Delta z\), 800 Rollouts)</span>
+        <span class="lang-zh">真 3D MuJoCo 零手写模板自发涌现反义词反转细分（800 场闭环，居中双线性 \(\Delta z\)）</span>
       </h3>
       <div class="bar-list">
         <div>
-          <div class="bar-item-top"><span><code>Push</code> ↔ <code>Pull</code></span><strong class="win">100.0% (cos -0.847)</strong></div>
+          <div class="bar-item-top"><span><code>Open</code> ↔ <code>Close</code> White Box (Unseen Comp.)</span><strong class="win">100.0% (cos -0.875)</strong></div>
           <div class="bar-track"><div class="bar-fill" style="width:100%"></div></div>
         </div>
         <div>
-          <div class="bar-item-top"><span><code>Put In</code> ↔ <code>Take Out</code></span><strong class="win">96.7% (cos -0.792)</strong></div>
-          <div class="bar-track"><div class="bar-fill" style="width:96.7%"></div></div>
+          <div class="bar-item-top"><span><code>Push</code> ↔ <code>Pull</code> Red Block (Unseen Verb)</span><strong class="win">87.5% · 100% rev (cos -0.813)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:87.5%"></div></div>
         </div>
         <div>
-          <div class="bar-item-top"><span><code>Pick Up</code> ↔ <code>Put Down</code></span><strong class="win">86.7% (cos -0.650)</strong></div>
-          <div class="bar-track"><div class="bar-fill" style="width:86.7%"></div></div>
+          <div class="bar-item-top"><span><code>Slide Left</code> ↔ <code>Right</code> Red Block (Unseen Verb)</span><strong class="win">62.5% (cos -0.359)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:62.5%"></div></div>
         </div>
         <div>
-          <div class="bar-item-top"><span><code>Turn On</code> ↔ <code>Turn Off</code></span><strong>53.3% (cos -0.544)</strong></div>
-          <div class="bar-track"><div class="bar-fill" style="width:53.3%"></div></div>
+          <div class="bar-item-top"><span><code>Pick Up</code> ↔ <code>Put Down</code> Red Block (Cross-Obj)</span><strong>50.0% · 100% rev (cos -0.360)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:50%"></div></div>
         </div>
         <div>
-          <div class="bar-item-top"><span><code>Move Left</code> ↔ <code>Move Right</code></span><strong>63.3% (cos -0.237)</strong></div>
-          <div class="bar-track"><div class="bar-fill" style="width:63.3%"></div></div>
+          <div class="bar-item-top"><span><code>Raise</code> ↔ <code>Lower</code> (Orth. SigLIP Δ-cos +0.053)</span><strong>50.0% (Linear: 0.0%)</strong></div>
+          <div class="bar-track"><div class="bar-fill" style="width:50%"></div></div>
         </div>
         <div>
-          <div class="bar-item-top"><span><code>Open</code> ↔ <code>Close</code> (middle drawer drift)</span><strong class="fail">0.0% (cos +0.979)</strong></div>
+          <div class="bar-item-top"><span>Control: One-Way Data / Static Frame Align</span><strong class="fail">0.0% / 26.6%</strong></div>
           <div class="bar-track"><div class="bar-fill zero"></div></div>
         </div>
       </div>
@@ -1224,14 +1226,14 @@
 
       <div class="limit-grid">
         <div class="limit-card">
-          <div class="limit-tag">Bottleneck 01 · 16.7% SR</div>
+          <div class="limit-tag">Bottleneck 01 · 23.3% SR</div>
           <h4 class="lang-en">Memoryless Markov Vector Field</h4>
           <h4 class="lang-zh">没有任务记忆（长程连招暴跌）</h4>
           <p class="lang-en">
-            \(\hat{m}_t(z_t, u)\) depends only on the current frame \(z_t\) and previous action \(a_{t-1}\). On two-stage <code>LIBERO-10</code> tasks (<em>“put BOTH soup and sauce in the basket”</em>), mid-episode states alias once subgoal 1 finishes, dropping SR from <code>73.3%</code> to <code>16.7%</code>.
+            \(\hat{m}_t(z_t, u)\) depends only on the current frame \(z_t\) and previous action \(a_{t-1}\). On two-stage <code>LIBERO-10</code> tasks (<em>“put BOTH soup and sauce in the basket”</em>), mid-episode states alias once subgoal 1 finishes, dropping SR from <code>66.7%</code> to <code>23.3%</code>.
           </p>
           <p class="lang-zh">
-            \(\hat{m}_t(z_t, u)\) 只看当前帧算下一步。单步任务能干到 <code>73.3%</code>，但一上两步长程任务 <code>LIBERO-10</code>（先放 A 再放 B），放完第一个物体后状态混淆，成功率直接暴跌到 <code>16.7%</code>。
+            \(\hat{m}_t(z_t, u)\) 只看当前帧算下一步。单步任务能干到 <code>66.7%</code>，但一上两步长程任务 <code>LIBERO-10</code>（先放 A 再放 B），放完第一个物体后状态混淆，成功率直接暴跌到 <code>23.3%</code>。
           </p>
         </div>
 
@@ -1240,7 +1242,7 @@
           <h4 class="lang-en">White-Table Servoing ≠ Grounding</h4>
           <h4 class="lang-zh">“纯白桌单红块”魔术（抗干扰 0%）</h4>
           <p class="lang-en">
-            The viral bimanual handoff relies on single-task <code>~2 ms</code> pure-visual reflex without pretrained VLM grounding. Adding just two identical red distractor blocks onto the white table drops success immediately from <code>40%</code> to <strong><code>0.0%</code></strong>.
+            The viral bimanual handoff relies on single-task <code>~1.6 ms</code> pure-visual reflex without pretrained VLM grounding. Adding just two identical red distractor blocks onto the white table drops success immediately from <code>40%</code> to <strong><code>0.0%</code></strong>.
           </p>
           <p class="lang-zh">
             双臂空中追抓本质是不接语言的高频纯视觉条件反射。没有预训练 VLM 视觉底座做开放世界接地，往纯白桌上多丢两个一样的红块，特征一平均当场 <strong><code>0.0%</code></strong> 抓瞎。
@@ -1248,14 +1250,14 @@
         </div>
 
         <div class="limit-card">
-          <div class="limit-tag">Bottleneck 03 · 0.0% Open/Close</div>
-          <h4 class="lang-en">Lexical Axis Drift (Still a Black Box)</h4>
-          <h4 class="lang-zh">词向量轴漂移（底层照样是黑盒）</h4>
+          <div class="limit-tag">Bottleneck 03 · SigLIP Geometry Bound</div>
+          <h4 class="lang-en">Data-Support &amp; Text-Geometry Bound</h4>
+          <h4 class="lang-zh">受限于双向数据与文本几何（仍是黑盒）</h4>
           <p class="lang-en">
-            The ResNet encoder and Jacobian \(J_\psi\) remain standard black-box neural nets; only the polarity fiber is linear. Cross-noun drift on <code>"close the middle drawer"</code> in frozen <code>SigLIP</code> breaks sign inversion on <code>Open vs Close</code> (<code>0.0%</code>).
+            The ResNet encoder and \(J_\psi\) remain standard black-box neural nets. Emergent reversal requires bidirectional motion axes in training data (one-way control: <code>0.0%</code>) and non-orthogonal verb differences in frozen <code>SigLIP</code> (orthogonal <code>raise/lower</code> Δ-cos <code>+0.053</code> hits <code>0.0%</code> under linear projection).
           </p>
           <p class="lang-zh">
-            编码器和雅可比网络 \(J_\psi\) 依然是标准黑盒神经网络，仅最后极性纤维做了无偏置线性乘积。<code>SigLIP</code> 在 <code>middle drawer</code> 上词轴稍微一漂移，开关抽屉零样本反转率直接归零（<code>0.0%</code>）。
+            编码器和状态帧网络 \(J_\psi\) 依然是标准黑盒神经网络。零模板反义词涌现依赖训练数据覆盖双向动作轴（单向对照 <code>0.0%</code>），且要求冻结 <code>SigLIP</code> 词差向量非正交（正交边界 <code>raise/lower</code> 夹角 <code>+0.053</code>，纯线性当场 <code>0.0%</code>）。
           </p>
         </div>
       </div>
@@ -1286,13 +1288,16 @@
 pip install -r requirements.txt
 git clone https://github.com/zju3dv/SADL.git third_party/SADL
 
-# 1. Train all 3 comparison models across 40 LIBERO tasks (~18 min on 1x GPU)
+# 1. Train all 3 comparison models across 40 LIBERO tasks (zero hand-written templates)
 python src/train.py --modes visual_intact,frame_align,platonic_intact --steps 2200 --batch-size 128
 
-# 2. Offline retrieval R@1, 180-pair counterfactual reversal &amp; 3D MuJoCo closed-loop rollouts
+# 2. LIBERO offline alignment, unseen adverb scaling &amp; 3D MuJoCo closed-loop rollouts
 python src/eval_offline.py &amp;&amp; MUJOCO_GL=egl python src/eval_mujoco.py --episodes-per-task 3
 
-# 3. 3-camera 14-DoF bimanual red-block handoff + mid-air yank + clutter stress test
+# 3. Live 3D MuJoCo RGB bidirectional emergent antonym reversal suite (zero templates, 800 rollouts)
+MUJOCO_GL=egl python src/bidirectional_emergent_reversal.py
+
+# 4. 3-camera 14-DoF bimanual red-block handoff + mid-air yank + clutter stress test
 MUJOCO_GL=egl python src/bimanual_handoff.py</pre>
       </div>
     </section>

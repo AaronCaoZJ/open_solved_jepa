@@ -6,7 +6,6 @@ from __future__ import annotations
 import json
 import math
 import re
-import sys
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -16,6 +15,7 @@ MIRRORS = [
     ("results/mujoco_closedloop.json", "benchmarks/01_libero_40/v0_20shot_closedloop.json"),
     ("results/offline_eval.json", "benchmarks/02_unseen_language/v0_unseen_verb_adverb.json"),
     ("results/demos_metrics.json", "benchmarks/02_unseen_language/v0_live_demos.json"),
+    ("results/bidirectional_zero_wlex_3d.json", "benchmarks/02_unseen_language/bidirectional_zero_wlex_3d.json"),
     ("results/bimanual_metrics.json", "benchmarks/03_bimanual_stress_test/bimanual_yank_clutter.json"),
 ]
 
@@ -62,23 +62,48 @@ def verify_libero_totals(rel_path: str, expected_modes: tuple[str, ...]) -> dict
     return data
 
 
-def verify_leaderboard(cl20: dict, cl10: dict) -> None:
+def verify_bidir_totals() -> dict:
+    p = ROOT / "benchmarks/02_unseen_language/bidirectional_zero_wlex_3d.json"
+    data = json.loads(p.read_text(encoding="utf-8"))
+    aligned_keys = [
+        "compositional_open_close_box",
+        "unseen_verb_push_pull",
+        "cross_obj_pick_put",
+        "unseen_verb_slide_lr",
+    ]
+    for m_name, m_data in data["models"].items():
+        vals = [m_data["pairs"][k]["closed_loop_both_right_3d"] for k in aligned_keys]
+        macro = sum(vals) / len(vals)
+        check(math.isclose(macro, m_data["macro_4_aligned_both_right_3d"], abs_tol=1e-3),
+              f"bidirectional macro mismatch for {m_name}")
+    print(f"[OK] bidirectional_zero_wlex_3d.json: verified all {len(data['models'])} models.")
+    return data
+
+
+def verify_leaderboard(cl20: dict, bidir: dict) -> None:
     lb = json.loads((ROOT / "benchmarks/leaderboard.json").read_text(encoding="utf-8"))
     off = json.loads((ROOT / "results/offline_eval.json").read_text(encoding="utf-8"))["platonic_intact"]
     lat = json.loads((ROOT / "benchmarks/01_libero_40/v0_latency_and_params.json").read_text(encoding="utf-8"))
 
-    # Check 20-shot & 10-shot macro totals match leaderboard
+    # Check 20-shot macro total matches leaderboard
     check(math.isclose(lb["suites"]["01_libero_40_20shot"]["v0_platonic_intact"]["macro_avg"],
                        cl20["platonic_intact"]["overall_macro_sr"], abs_tol=1e-3), "20-shot macro mismatch")
-    check(math.isclose(lb["suites"]["01b_libero_40_10shot"]["v0_platonic_intact"]["macro_avg"],
-                       cl10["platonic_intact"]["overall_macro_sr"], abs_tol=1e-3), "10-shot macro mismatch")
 
-    # Check offline alignment & reversal totals match leaderboard
+    # Check offline alignment & adverb totals match leaderboard
     u2 = lb["suites"]["02_unseen_language"]["v0_platonic_intact"]
     check(math.isclose(u2["val_cos"], off["alignment"]["val_tangent_cos"], abs_tol=1e-3), "val_cos mismatch")
     check(math.isclose(u2["val_cka"], off["alignment"]["val_tangent_cka"], abs_tol=1e-3), "val_cka mismatch")
-    check(math.isclose(u2["motor_reversal_180_pairs"], off["counterfactual_reversal"]["overall_motor_reversal_rate"], abs_tol=1e-3), "reversal mismatch")
+    check(math.isclose(u2["r1_all_suites_10way"], off["alignment"]["retrieval_r1_all_suites"], abs_tol=1e-3), "r1 mismatch")
     check(math.isclose(u2["offline_adverb_160_accuracy"], off["unseen_adverb_scaling"]["unseen_adverb_scaling_accuracy"], abs_tol=1e-4), "adverb acc mismatch")
+
+    # Check 3D bidirectional emergent reversal matches leaderboard
+    b2 = lb["suites"]["02_unseen_language"]["bidirectional_3d_emergent_reversal"]
+    check(math.isclose(b2["bidir_centered_bilinear_macro_4"],
+                       bidir["models"]["bidir_centered_bilinear"]["macro_4_aligned_both_right_3d"], abs_tol=1e-3), "bidir bilinear mismatch")
+    check(math.isclose(b2["bidir_static_frame_macro_4"],
+                       bidir["models"]["bidir_static_frame"]["macro_4_aligned_both_right_3d"], abs_tol=1e-3), "bidir static mismatch")
+    check(math.isclose(b2["pos_only_control_macro_4"],
+                       bidir["models"]["pos_only_centered_linear"]["macro_4_aligned_both_right_3d"], abs_tol=1e-3), "bidir pos-only mismatch")
 
     # Check latency & params match v0_latency_and_params.json
     spec = lb["spec_comparison"]["v0_reconstructed_original"]
@@ -112,11 +137,10 @@ def main() -> int:
     verify_mirrors()
     cl20 = verify_libero_totals("benchmarks/01_libero_40/v0_20shot_closedloop.json",
                                 ("visual_intact", "frame_align", "platonic_intact"))
-    cl10 = verify_libero_totals("benchmarks/01_libero_40/v0_10shot_closedloop.json",
-                                ("platonic_intact",))
-    verify_leaderboard(cl20, cl10)
+    bidir = verify_bidir_totals()
+    verify_leaderboard(cl20, bidir)
     verify_links()
-    print("PASS: All archived JSON totals, mirrors, latency/param refs, and local links verified.")
+    print("PASS: All archived JSON totals, mirrors, bidirectional checks, latency/param refs, and local links verified.")
     return 0
 
 

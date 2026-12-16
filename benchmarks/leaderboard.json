@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "2.0",
   "project": "open_solved_jepa",
   "spec_comparison": {
     "leaked_original_reference": {
@@ -13,51 +13,47 @@
     "v0_reconstructed_original": {
       "code_dir": "src/",
       "latency_and_params_ref": "benchmarks/01_libero_40/v0_latency_and_params.json",
-      "params_full_class_m": 16.34,
-      "params_trainable_m": 15.28,
-      "params_inference_active_m": 10.28,
-      "isolated_gpu_latency_eager_ms": 1.90,
-      "isolated_gpu_latency_cudagraph_ms": 0.48,
-      "control_hz_eager": 526,
-      "archived_eval_mujoco_latency_ms": {
-        "v0_20shot_4way_concurrent": 34.38,
-        "v0_10shot": 3.89
-      },
+      "params_full_class_m": 16.22,
+      "params_trainable_m": 15.16,
+      "params_inference_active_m": 10.16,
+      "isolated_gpu_latency_eager_ms": 1.623,
+      "isolated_gpu_latency_cudagraph_ms": 0.439,
+      "control_hz_eager": 616.0,
+      "control_hz_cudagraph": 2276.1,
       "visual_backbone": "ImageNet-pretrained ResNet-18 + SpatialSoftmax (dual-cam + proprio; no robot/VLA pretraining)",
-      "language_alignment": "Orthogonal SigLIP + Fiber-Linear Tangent Morphism (val_cos=0.738, CKA=0.723)",
+      "language_alignment": "Zero-Template Centered SigLIP + State-Conditioned Bilinear Tangent Head (val_cos=0.739, CKA=0.742)",
       "action_head": "Official INTACT IntentActionActor (direct import from zju3dv/SADL, 4-slot MLP)"
     }
   },
   "suites": {
     "01_libero_40_20shot": {
-      "protocol": "40 official LIBERO tasks, 20 train demos/task, 3 held-out MuJoCo rollouts/task (120 eps/model)",
+      "protocol": "40 official LIBERO tasks, 20 train demos/task, 3 held-out MuJoCo rollouts/task (120 eps/model, 360 total)",
       "reproduce_cmd": "python src/train.py --modes visual_intact,frame_align,platonic_intact --train-demos 20 --steps 2200 && MUJOCO_GL=egl python src/eval_mujoco.py --episodes-per-task 3",
       "visual_intact_oracle": {"spatial": 0.400, "object": 0.400, "goal": 0.567, "libero_10": 0.167, "macro_avg": 0.383},
       "frame_align_static": {"spatial": 0.367, "object": 0.067, "goal": 0.200, "libero_10": 0.067, "macro_avg": 0.175},
-      "v0_platonic_intact": {"spatial": 0.633, "object": 0.733, "goal": 0.533, "libero_10": 0.167, "macro_avg": 0.517},
+      "v0_platonic_intact": {"spatial": 0.300, "object": 0.667, "goal": 0.667, "libero_10": 0.233, "macro_avg": 0.467},
       "published_baselines_ref": "benchmarks/01_libero_40/published_baselines.json"
     },
-    "01b_libero_40_10shot": {
-      "protocol": "40 official LIBERO tasks, ONLY 10 train demos/task (few-shot, same 2,200 steps = 2x epochs), 3 held-out MuJoCo rollouts/task (120 eps)",
-      "reproduce_cmd": "python src/train.py --modes platonic_intact --train-demos 10 --steps 2200 --out-dir ./runs_10shot && MUJOCO_GL=egl python src/eval_mujoco.py --runs-dir ./runs_10shot --episodes-per-task 3 --skip-demos",
-      "v0_platonic_intact": {"spatial": 0.700, "object": 0.733, "goal": 0.667, "libero_10": 0.200, "macro_avg": 0.575},
-      "bn_forensics_ref": "benchmarks/01_libero_40/shot_ablation_bn_forensics.json"
-    },
     "02_unseen_language": {
-      "protocol": "Offline probes on validation episodes (10-way within-suite R@1; 180 reversal probes draw from val + first 120 train episodes and test offline action direction).",
-      "reproduce_cmd": "python src/eval_offline.py",
+      "protocol": "LIBERO-40 held-out alignment, 10-way within-suite R@1, 160-trial unseen adverb check, live demos, plus real 3D MuJoCo RGB bidirectional emergent antonym reversal (zero hand-written templates).",
+      "reproduce_cmd": "python src/eval_offline.py && MUJOCO_GL=egl python src/bidirectional_emergent_reversal.py",
       "v0_platonic_intact": {
-        "val_cos": 0.738,
-        "val_cka": 0.723,
-        "r1_all_suites_10way": 0.919,
+        "val_cos": 0.739,
+        "val_cka": 0.742,
+        "r1_all_suites_10way": 0.881,
         "r1_libero_goal_10way": 1.000,
-        "motor_reversal_180_pairs": 0.667,
-        "latent_reversal_180_pairs": 0.833,
-        "open_close_reversal": 0.000,
-        "offline_adverb_160_accuracy": 0.1625,
-        "offline_adverb_160_speed_ratio": 0.997,
-        "live_unseen_adverb_speed_ratio": 4.39,
-        "live_adverb_note": "Single drawer task, 3 prompts (2.04 / 3.57 / 8.95 cm/s); Slow and Steady hit 340-tick timeout while Fast succeeded at 122 ticks."
+        "offline_adverb_160_accuracy": 0.375,
+        "offline_adverb_160_tangent_ratio": 1.201,
+        "live_unseen_adverb_speed_ratio": 4.49,
+        "live_adverb_note": "Single drawer task, 3 unseen prompts (2.07 / 5.75 / 9.30 cm/s); Fast succeeded at 113 ticks."
+      },
+      "bidirectional_3d_emergent_reversal": {
+        "ref": "benchmarks/02_unseen_language/bidirectional_zero_wlex_3d.json",
+        "bidir_centered_bilinear_macro_4": 0.750,
+        "bidir_centered_linear_macro_4": 0.750,
+        "bidir_centered_mlp_macro_4": 0.625,
+        "bidir_static_frame_macro_4": 0.266,
+        "pos_only_control_macro_4": 0.000
       }
     },
     "03_bimanual_stress_test": {

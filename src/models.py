@@ -1,4 +1,4 @@
-"""Unified JEPA + Official SADL + Tangent-Bundle Morphism (`t6_lr_siglip_cka_delta_hybrid`)."""
+"""Unified JEPA + Official SADL + Pure Zero-Template Centered Tangent Alignment."""
 
 from __future__ import annotations
 
@@ -110,20 +110,16 @@ class DualViewSpatialEncoder(nn.Module):
         return h
 
 
-class TangentBundleMorphism(nn.Module):
-    """Platonic INTACT Tangent-Bundle Grounding (`t6_lr_siglip_cka_delta_hybrid`).
+class CenteredTangentAlignHead(nn.Module):
+    """Pure Zero-Template Centered Tangent Alignment (`centered_siglip_cka_delta`).
 
-    Orthogonally decomposes frozen SigLIP embedding `e(u)` via the 7-D generic lexical
-    action-polarity & tempo subspace `A = span(U_act)`:
-      - `e_locus = (I - U_act U_act^T) e(u)`: 761-D object & spatial-relation locus
-        (invariant to verb reversal and tempo adverbs, preserving all 40 LIBERO tasks)
-      - `c_lex = e(u) @ W_lex`: calibrated bias-free coordinates on generic English
-        polarity axes (6 verb-direction axes + 1 tempo axis, with static nouns in ker(W_lex))
+    Uses ZERO hand-written antonym templates (`W_lex`) and ZERO hard-coded odd-symmetry
+    tricks. Centers frozen SigLIP text embeddings using the training corpus mean `e_mean`
+    only (`e_c = e(u) - e_mean`) and maps `(sg(z_t), e_c)` to a physical tangent vector
+    `m_hat in T_{z_t} M_z` via a state-conditioned bilinear map that is strictly linear
+    in `e_c` for any fixed visual state `z_t`:
 
-    Maps `(z_t, e(u))` to a physical tangent vector `m_hat in T_{z_t} M_z` via a
-    strictly homogeneous vector-bundle morphism:
-
-        m_hat(z_t, u) = gamma_tempo(u) * J_psi(sg(z_t), e_locus(u)) @ v_dir(u)
+        m_hat(z_t, u) = W_lin(e_c) + J_psi(sg(z_t)) @ P_sem(e_c)
     """
 
     def __init__(
@@ -131,37 +127,28 @@ class TangentBundleMorphism(nn.Module):
         siglip_dim: int = 768,
         latent_dim: int = 256,
         fiber_rank: int = 16,
-        w_lex: torch.Tensor | None = None,
-        u_act: torch.Tensor | None = None,
+        text_mean: torch.Tensor | None = None,
     ) -> None:
         super().__init__()
         self.siglip_dim = siglip_dim
         self.latent_dim = latent_dim
         self.fiber_rank = fiber_rank
 
-        if w_lex is None:
-            w_lex = torch.zeros(siglip_dim, 7)
-        if u_act is None:
-            u_act = torch.zeros(siglip_dim, 7)
-        self.register_buffer("w_lex", w_lex.float())   # [768, 7]: cols 0..5 polarity, col 6 tempo
-        self.register_buffer("u_act", u_act.float())   # [768, 7]: orthonormal basis of A
+        if text_mean is None:
+            text_mean = torch.zeros(siglip_dim)
+        self.register_buffer("e_mean", text_mean.float().reshape(siglip_dim))
 
-        # Strictly bias-free orthogonal linear fiber map from 6-D odd action polarity -> R^{fiber_rank}
-        self.fiber_linear = nn.Linear(6, fiber_rank, bias=False)
-        with torch.no_grad():
-            nn.init.orthogonal_(self.fiber_linear.weight)
+        # Global bias-free linear map from centered SigLIP e_c -> tangent displacement R^{latent_dim}
+        self.text_linear = nn.Linear(siglip_dim, latent_dim, bias=False)
 
-        # Learnable tempo gain beta calibrated ONLY by multi-stride physical tangent norms
-        self.tempo_beta = nn.Parameter(torch.tensor(0.5))
+        # Low-rank semantic fiber projection (strictly linear in e_c)
+        self.sem_proj = nn.Linear(siglip_dim, fiber_rank, bias=False)
 
-        # Base locus conditioner on (sg(z_t), e_locus(u)) -> Jacobian frame J_psi in R^{latent_dim x fiber_rank}
-        self.locus_proj = nn.Sequential(
-            nn.Linear(siglip_dim, 256),
-            nn.LayerNorm(256),
-            nn.GELU(),
-        )
-        self.jacobian_net = nn.Sequential(
-            nn.Linear(latent_dim + 256, 512),
+        # Visual-state Jacobian frame J_psi(sg(z_t)) in R^{latent_dim x fiber_rank}
+        # Conditioned ONLY on sg(z_t) so multi-phase manipulation adapts to scene state
+        # while preserving exact linearity in centered text embedding e_c.
+        self.state_frame = nn.Sequential(
+            nn.Linear(latent_dim, 512),
             nn.LayerNorm(512),
             nn.GELU(),
             nn.Linear(512, 512),
@@ -170,33 +157,9 @@ class TangentBundleMorphism(nn.Module):
             nn.Linear(512, latent_dim * fiber_rank),
         )
 
-    def decompose_siglip(
-        self, e_siglip: torch.Tensor
-    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    def center_siglip(self, e_siglip: torch.Tensor) -> torch.Tensor:
         e = F.normalize(e_siglip.float(), dim=-1)
-        c_lex = e @ self.w_lex  # [B, 7]
-        c_dir = c_lex[:, :6]    # [B, 6] odd-symmetric action polarity
-        c_tempo = c_lex[:, 6]   # [B] signed tempo coordinate (0 for neutral)
-
-        # Project out A so e_locus is invariant to verb reversal and adverb scaling
-        proj_a = e @ self.u_act  # [B, 7]
-        e_locus = F.normalize(e - proj_a @ self.u_act.T, dim=-1)
-
-        # Odd cubic fiber sparsification f(c) = c * |c|^2 suppresses cross-axis noise while
-        # preserving exact odd symmetry f(-c) == -f(c) for zero-shot verb reversal!
-        sparse_dir = c_dir * c_dir.abs().square()  # [B, 6]
-        sparse_dir = F.normalize(sparse_dir, dim=-1, eps=1e-6)
-        v_dir = self.fiber_linear(sparse_dir)  # [B, fiber_rank], zero bias!
-        v_dir = F.normalize(v_dir, dim=-1, eps=1e-6)
-
-        # Tempo scaling factor > 0 (1.0 when c_tempo == 0)
-        beta = self.tempo_beta.clamp(0.05, 2.0)
-        gamma = torch.exp(beta * torch.tanh(2.5 * c_tempo)).unsqueeze(-1)  # [B, 1]
-        return e_locus, v_dir, gamma
-
-    def semantic_fiber(self, e_siglip: torch.Tensor) -> torch.Tensor:
-        _, v_dir, gamma = self.decompose_siglip(e_siglip)
-        return gamma * v_dir
+        return e - self.e_mean.unsqueeze(0)
 
     def forward(
         self,
@@ -205,13 +168,13 @@ class TangentBundleMorphism(nn.Module):
         detach_state: bool = True,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         z_in = z_t.detach().float() if detach_state else z_t.float()
-        e_locus, v_dir, gamma = self.decompose_siglip(e_siglip)
-        v_scaled = gamma * v_dir  # [B, fiber_rank]
-
-        base_cond = torch.cat([z_in, self.locus_proj(e_locus)], dim=-1)
-        jac = self.jacobian_net(base_cond).view(-1, self.latent_dim, self.fiber_rank)
-        m_hat = torch.bmm(jac, v_scaled.unsqueeze(-1)).squeeze(-1)  # [B, latent_dim]
-        return m_hat, v_scaled
+        e_c = self.center_siglip(e_siglip)
+        m_lin = self.text_linear(e_c)  # [B, latent_dim]
+        v_sem = self.sem_proj(e_c)     # [B, fiber_rank]
+        jac = self.state_frame(z_in).view(-1, self.latent_dim, self.fiber_rank)
+        m_state = torch.bmm(jac, v_sem.unsqueeze(-1)).squeeze(-1)
+        m_hat = m_lin + m_state
+        return m_hat, v_sem
 
 
 class StaticFrameAlignHead(nn.Module):
@@ -254,8 +217,7 @@ class UnifiedPlatonicJEPA(nn.Module):
         history_size: int = 3,
         siglip_dim: int = 768,
         fiber_rank: int = 16,
-        w_lex: torch.Tensor | None = None,
-        u_act: torch.Tensor | None = None,
+        text_mean: torch.Tensor | None = None,
         pretrained_backbone: bool = True,
     ) -> None:
         super().__init__()
@@ -290,7 +252,7 @@ class UnifiedPlatonicJEPA(nn.Module):
             input_dim=embed_dim,
             hidden_dim=embed_dim,
             output_dim=embed_dim,
-            dim_head=32,
+            dim_head=embed_dim // 8,
             dropout=0.05,
         )
         self.pred_proj = MLP(
@@ -310,13 +272,12 @@ class UnifiedPlatonicJEPA(nn.Module):
             feature_layout="four_slot",
         )
 
-        # Multimodal heads
-        self.tangent_head = TangentBundleMorphism(
+        # Multimodal heads (zero hand-written templates)
+        self.tangent_head = CenteredTangentAlignHead(
             siglip_dim=siglip_dim,
             latent_dim=embed_dim,
             fiber_rank=fiber_rank,
-            w_lex=w_lex,
-            u_act=u_act,
+            text_mean=text_mean,
         )
         self.frame_head = StaticFrameAlignHead(
             siglip_dim=siglip_dim,

@@ -74,9 +74,14 @@ def main() -> None:
     args = parser.parse_args()
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    payload = None
+    embed_dim = 256
+    if args.ckpt and Path(args.ckpt).exists():
+        payload = torch.load(args.ckpt, map_location=device, weights_only=False)
+        embed_dim = int(payload.get("embed_dim", 256))
     model = UnifiedPlatonicJEPA(
         proprio_dim=12,
-        embed_dim=256,
+        embed_dim=embed_dim,
         chunk_steps=5,
         single_act_dim=7,
         history_size=3,
@@ -84,8 +89,7 @@ def main() -> None:
         fiber_rank=16,
         pretrained_backbone=False,
     ).to(device)
-    if args.ckpt and Path(args.ckpt).exists():
-        payload = torch.load(args.ckpt, map_location=device, weights_only=False)
+    if payload is not None:
         model.load_state_dict(payload["model_state"])
     model.eval()
 

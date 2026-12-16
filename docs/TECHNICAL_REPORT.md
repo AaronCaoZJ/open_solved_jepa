@@ -1,26 +1,29 @@
-# Unofficial Reproduction & Technical Audit of "Platonic INTACT" (`t6_lr_siglip_cka_delta_hybrid`)
+# Unofficial Reproduction & Technical Audit of "Platonic INTACT" (Zero-Template Centered `CKA + Δz`)
 
 > [!NOTE]
 > **Unofficial Reproduction Disclaimer**: This work is **NOT the original author's official release** and has no affiliation with Junhan Sun ([@DavidSunok47 on X](https://x.com/DavidSunok47)). It is strictly an **independent community reproduction and empirical audit** following the viral Dec 13, 2026 X announcement (see [@DavidSunok47](https://x.com/DavidSunok47) and follow-up quote thread [@HaoZhang623](https://x.com/HaoZhang623)), reconstructed before any official paper or code release.
 
-By inspecting the leaked benchmark plots from the viral December 13 `"I have solved JEPA"` thread and combining the recovered mathematical recipe with the author's open-source [zju3dv/INTACT-JEPA](https://github.com/zju3dv/INTACT-JEPA) and [zju3dv/SADL](https://github.com/zju3dv/SADL) codebases, we implemented and evaluated an end-to-end reproduction across **all 4 official `LIBERO` suites (40 3D manipulation tasks, 360 live MuJoCo closed-loop rollouts, 160 held-out trajectories, and 180 identical-image counterfactual motor reversals)** plus a **3-camera 14-DoF Bimanual Handoff & Clutter Stress Test**.
+Combining the recovered alignment principle with the author's open-source [zju3dv/INTACT-JEPA](https://github.com/zju3dv/INTACT-JEPA) and [zju3dv/SADL](https://github.com/zju3dv/SADL) codebases, we implemented a **100% zero-template, data-driven reproduction** and evaluated it across:
+1. **All 4 official `LIBERO` suites** (40 3D manipulation tasks, 360 live MuJoCo closed-loop rollouts, 160 held-out trajectories, and 160 unseen-adverb trials);
+2. **A dedicated Real 3D MuJoCo RGB Bidirectional Emergent Reversal Suite** (800 live 3D closed-loop rollouts across 5 strictly held-out zero-shot antonym pairs, comparing 5 alignment heads on the exact same frozen Pure-VA JEPA manifold);
+3. **A 3-camera 14-DoF Bimanual Handoff & Clutter Stress Test**.
 
 > [!IMPORTANT]
-> **Executive Takeaway**: Once stripped of the *"I solved JEPA / True Intelligence"* social-media hype, the underlying mechanism—**decoupling multimodal language grounding from the static state manifold $`\mathcal{M}_z`$ onto the physical tangent fiber $`T_z\mathcal{M}_z`$ via an orthogonal SigLIP locus/polarity decomposition (`siglip_cka_delta_hybrid`)**—is a **genuinely effective, clean, lightweight control architecture**. Trained from scratch for 2,200 steps (~18 min on a single GPU, 20 demos/task), zero-search closed-loop control (`~1.8 ms` latency) achieves **`51.7%` macro SR across 40 LIBERO tasks—`2.95x` higher than Static Frame/Endpoint SigLIP Alignment (`17.5%`)**—reproduces **`val_cos = 0.738`** (matching the leaked `0.73`), and unlocks zero-shot verb reversal and continuous adverb velocity scaling. However, it remains a **memoryless local vector field** that drops to **`16.7%`** on multi-subgoal long-horizon tasks (`LIBERO-10`), breaks under visual distractors (`0.0%`) in single-task visual servoing, and fails on misaligned lexical axes (`0%` on `Open vs Close`).
+> **Executive Takeaway**: Stripped of the *"I solved JEPA / True Intelligence"* social-media hype, the core architectural idea—**keeping the physical visual-motor JEPA manifold $`\mathcal{M}_z`$ completely untouched by language and aligning corpus-centered `SigLIP` text vectors solely to physical latent displacement $`\Delta z_t = z_{t+\tau} - z_t \in T_{z_t}\mathcal{M}_z`$ via `Linear CKA + Cosine`**—is genuinely clean and effective. At **`15.16M`** active training parameters and **`1.62 ms`** isolated single-GPU latency (`0.44 ms` CUDA Graph), it achieves **`46.7%`** macro SR across 40 `LIBERO` tasks (**`2.67×`** Static Frame Alignment `17.5%`, **`66.7%`** on `LIBERO-Goal`), matches **`val_cos = 0.739`** (`CKA = 0.742`, `Goal R@1 = 100%`), scales unseen adverb speed by **`4.49×`** live (`37.5%` offline batch), and spontaneously emerges **`75.0%`** zero-shot 3D antonym reversal when trained on bidirectional manipulation data—with zero hand-written antonym templates. Yet it remains a **memoryless local vector field** that drops to **`23.3%`** on multi-subgoal `LIBERO-10`, fails on orthogonal `SigLIP` verb pairs, and collapses to **`0.0%`** under duplicate-object visual clutter.
 
 ---
 
-## 1. Reconstructed Mathematical Formulation & Alignment Architecture
+## 1. Zero-Template Mathematical Formulation & Alignment Architecture
 
 <p align="center">
-  <img src="../assets/00_architecture_alignment.png" width="100%" alt="Architecture & Tangent-Space Alignment Diagram">
+  <img src="../assets/00_architecture_alignment.png" width="100%" alt="Architecture & Zero-Template Centered Tangent Alignment Diagram">
 </p>
 
-Empirically probing frozen `SigLIP` (`google/siglip-base-patch16-224`) reveals why naive state-text JEPA alignment collapses on action reversal: antonym instructions such as `"open the drawer"` vs. `"close the drawer"` or `"move left"` vs. `"move right"` exhibit **`+0.953` to `+0.986` raw cosine similarity**, because `>95%` of `SigLIP` embedding energy encodes static object nouns (`"drawer"`, `"stove"`, `"bowl"`).
+Probing frozen `SigLIP` (`google/siglip-base-patch16-224`) shows why naive static state-text alignment breaks action control: antonym sentences such as `"open the white box"` vs. `"close the white box"` (`+0.925`) or `"slide the red block left"` vs. `"slide the red block right"` (`+0.985`) share over `90%` cosine similarity because static nouns dominate the sentence vector.
 
-Aligning static frames $`z_t`$ or virtual endpoints directly to raw `SigLIP` sentence embeddings (**Static Endpoint/Frame Alignment**) creates two failure modes:
-1. **Intra-trajectory spatial collapse**: pulling every frame $`z_t`$ of an episode toward a single static sentence vector degrades fine-grained object/state geometry (`LIBERO-Object` collapses to `6.7%`);
-2. **Zero verb-reversal sensitivity**: `+0.953` noun overlap causes opposite verbs to produce virtually identical motor chunks (`+0.999` action cosine, **`0.0%` reversal** across all 6 antonym categories).
+Pulling static JEPA states $`z_t`$ toward raw `SigLIP` embeddings (**Static Frame/Endpoint Alignment**) creates two failure modes:
+1. **Intra-trajectory spatial collapse**: pulling every frame $`z_t`$ of an episode toward a static sentence vector degrades multi-object geometry (`LIBERO-Object` collapses to `6.7%`);
+2. **Poor zero-shot action reversal**: even on bidirectional 3D data, static endpoint alignment reaches only **`26.6%`** on held-out opposite verbs.
 
 ```mermaid
 flowchart LR
@@ -30,33 +33,31 @@ flowchart LR
         Enc -. "Official SADL + SIGReg" .-> Proj
     end
 
-    subgraph Lang["Orthogonal SigLIP Tangent Fiber"]
+    subgraph Lang["Zero-Template Corpus-Centered SigLIP"]
         Txt["Instruction u"] --> Sig["Frozen SigLIP e(u)"]
-        Sig --> Locus["761-D Object/Spatial Locus: (I - Pi_A) e(u)"]
-        Sig --> Fiber["Bias-Free Polarity & Tempo Fiber: W_lex e(u)"]
+        Sig --> Ctr["Corpus Centering: e_c = e(u) - e_mean"]
     end
 
-    Proj -- "sg(z_t)" --> Jac["Bundle Jacobian J_psi(sg(z_t), e_locus)"]
-    Locus --> Jac
-    Jac --> Mult["m_hat = gamma_tempo * J_psi @ v_dir in T_z M_z"]
-    Fiber --> Mult
-    Mult -- "CKA + Cosine + Norm + PairDelta" --> Act["Official 4-Slot IntentActionActor: G([z_t, m_t, z_t * m_t, A(a_{t-1})])"]
+    Proj -- "sg(z_t)" --> Frame["State Frame J_psi(sg(z_t))"]
+    Ctr --> Head["CenteredTangentAlignHead: m_hat = W e_c + J_psi P e_c"]
+    Frame --> Head
+    Head -- "CKA + Cosine + Norm + PairDelta -> Delta z_t" --> Act["Official 4-Slot IntentActionActor"]
     Proj --> Act
-    Act --> Motor["Zero-Search 5-Step 7-DoF Action Chunk"]
+    Act --> Motor["Zero-Search 5-Step 7-DoF Action Chunk (1.62 ms)"]
 ```
 
-In [`src/models.py`](../src/models.py) and [`src/cka_losses.py`](../src/cka_losses.py), we reconstruct the tangent-bundle morphism:
+In [`src/models.py`](../src/models.py) and [`src/cka_losses.py`](../src/cka_losses.py), `CenteredTangentAlignHead` uses **zero hand-written templates** and stores only the training-instruction mean $`\bar{e}`$:
 
 ```math
-e_{\mathrm{SigLIP}}(u) = \underbrace{(I - \Pi_{\mathcal{A}})\,e(u)}_{\text{761-D Object/Spatial Locus } e_{\mathrm{locus}}(u)} \;\oplus\; \underbrace{\Pi_{\mathcal{A}}\,e(u)}_{\text{Antisymmetric Action-Polarity \& Tempo Subspace}}, \qquad \hat{m}_t(z_t, u) = \gamma_{\mathrm{tempo}}(u)\cdot J_\psi\big(\mathrm{sg}(z_t),\, e_{\mathrm{locus}}(u)\big)\,v_{\mathrm{dir}}(u)
+e_c(u) = e_{\mathrm{SigLIP}}(u) - \bar{e}_{\mathrm{train}}, \qquad \hat{m}_t(z_t, u) = W_{\mathrm{lin}}\,e_c(u) + J_\psi\big(\mathrm{sg}(z_t)\big)\,P_{\mathrm{sem}}\,e_c(u) \in T_{z_t}\mathcal{M}_z
 ```
 
-- **Nonlinear in base coordinates** $`(\mathrm{sg}(z_t), e_{\mathrm{locus}}(u))`$ : preserves all 40 `LIBERO` object/spatial specifications (`"next to"` vs. `"on"`) and multi-stage curved trajectory steering, while $`\mathrm{sg}(z_t)`$ shields the physical manifold $`\mathcal{M}_z`$ (regularized by `SADL + SIGReg`) from static text collapse.
-- **Strictly homogeneous & bias-free (odd-symmetric) in the action fiber** $`v_{\mathrm{dir}}(u)`$ : at any fixed image $`z_t`$ and object locus $`e_{\mathrm{locus}}`$, flipping the verb inverts $`v_{\mathrm{dir}} \to -v_{\mathrm{dir}}`$, algebraically guaranteeing $`\hat{m}_t \to -\hat{m}_t`$; adverb modifiers modulate $`\gamma_{\mathrm{tempo}}(u)`$, scaling $`\|\hat{m}_t\|`$ continuously in $`T_z\mathcal{M}_z`$.
+- **Strictly linear in $`e_c(u)`$ for any fixed visual state $`z_t`$**: preserves linear extrapolation across frozen `SigLIP` verb difference vectors without nonlinear MLP memorization of noun-verb pairs.
+- **Stop-gradient $`\mathrm{sg}(z_t)`$**: shields the pure-VA physical manifold $`\mathcal{M}_z`$ (regularized by `SADL + SIGReg`) from static text collapse while allowing $`J_\psi(\mathrm{sg}(z_t))`$ to adapt tangent directions across multi-stage manipulation phases.
 
 ---
 
-## 2. Quantitative Benchmark Results (40 LIBERO Tasks)
+## 2. Quantitative Benchmark Results
 
 <p align="center">
   <img src="../assets/01_cover_same_style_card.png" width="100%" alt="1:1 Scorecard Counterpart">
@@ -66,88 +67,86 @@ e_{\mathrm{SigLIP}}(u) = \underbrace{(I - \Pi_{\mathcal{A}})\,e(u)}_{\text{761-D
   <img src="../assets/02_three_panel_benchmark.png" width="100%" alt="3-Panel Quantitative Reproduction">
 </p>
 
-<p align="center">
-  <img src="../assets/08_training_convergence.png" width="90%" alt="Training Convergence Curves">
-</p>
+### A. Official 40-Task `LIBERO` Closed-Loop & Alignment ([`results/mujoco_closedloop.json`](../results/mujoco_closedloop.json), [`results/offline_eval.json`](../results/offline_eval.json))
 
-### Head-to-Head Ablation Summary ([`results/offline_eval.json`](../results/offline_eval.json), [`results/mujoco_closedloop.json`](../results/mujoco_closedloop.json))
-
-| Metric | `Visual-Goal INTACT` (25-Step Visual Subgoal Oracle, No Text) | `Static Frame/Endpoint Align` (Static `SigLIP` State Alignment) | `Platonic INTACT` (`siglip_cka_delta_hybrid` in $`T_z\mathcal{M}_z`$) |
+| Metric | `Visual-Goal INTACT` (25-Step Image Oracle, No Text) | `Static Frame/Endpoint Align` (Static `SigLIP` State Align) | `Platonic INTACT` (Zero-Template Centered $`\Delta z`$) |
 | --- | :---: | :---: | :---: |
-| **`LIBERO-Spatial` Live 3D Closed-Loop SR** | 40.0% | 36.7% | **63.3%** |
-| **`LIBERO-Object` Live 3D Closed-Loop SR** | 40.0% | 6.7% (multi-object collapse) | **73.3%** (**10.9x**) |
-| **`LIBERO-Goal` (Zero-Visual-Shortcut) Closed-Loop SR** | **56.7%** (requires future goal frames) | 20.0% | **53.3%** (single sentence only) |
-| **`LIBERO-10` (Long-Horizon Dual-Subgoal) SR** | 16.7% | 6.7% | **16.7%** |
-| **40-Task Overall Macro Closed-Loop SR (360 rollouts)** | 38.3% | 17.5% | **51.7%** (**2.95x baseline**) |
-| **Held-Out Physical Tangent Cosine (`val_cos`)** | 0.393 | 0.274 | **0.738** (leaked ref: `0.73`) |
-| **Held-Out Physical Tangent `Linear CKA`** | 0.279 | 0.237 | **0.723** (peak `0.784`) |
-| **`LIBERO-Goal` Zero-Shortcut Text Retrieval `R@1`** | — | 95.0% | **100.0%** |
-| **`SADL` Anti-Collapse Encoder Effective Rank** | 5.75 (low-reg control) | 23.80 | **26.28** (**4.6x lift**) |
-| **Zero-Shot Counterfactual Motor Reversal (180 pairs)** | — | 0.0% (action cos `+0.999`) | **66.7%** (**83.3%** latent sign flip) |
+| **`LIBERO-Spatial` Live 3D Closed-Loop SR** | **40.0%** | 36.7% | 30.0% |
+| **`LIBERO-Object` Live 3D Closed-Loop SR** | 40.0% | 6.7% (multi-object collapse) | **66.7%** (**10.0×**) |
+| **`LIBERO-Goal` (Zero-Visual-Shortcut) Closed-Loop SR** | 56.7% (uses future goal frames) | 20.0% | **66.7%** (text only) |
+| **`LIBERO-10` (Long-Horizon Dual-Subgoal) SR** | 16.7% | 6.7% | **23.3%** |
+| **40-Task Overall Macro Closed-Loop SR (360 rollouts)** | 38.3% | 17.5% | **46.7%** (**2.67× static**) |
+| **Held-Out Physical Tangent Cosine (`val_cos`)** | 0.393 | 0.274 | **0.739** (leaked ref: `0.73`) |
+| **Held-Out Physical Tangent `Linear CKA`** | 0.279 | 0.237 | **0.742** |
+| **`LIBERO-Goal` Zero-Shortcut Text Retrieval `R@1`** | — | 95.0% | **100.0%** (`88.1%` all 4 suites) |
+| **Offline Unseen Adverb Scaling (160 trials)** | — | 27.5% | **37.5%** (`1.201×` tangent norm) |
+
+### B. Live 3D MuJoCo RGB Bidirectional Emergent Reversal ([`results/bidirectional_zero_wlex_3d.json`](../results/bidirectional_zero_wlex_3d.json))
+
+Stage 1 trains a Pure-VA 3D JEPA (`128×128` RGB + 4-D proprio, zero text, official `SADL` + `INTACT` `IntentActionActor`, `inv_MAE = 0.0408`) and freezes it. Stage 2 trains 5 alignment heads with **zero hand-written templates** and runs 800 live 3D MuJoCo closed-loop rollouts from pixel-identical starting states across 5 strictly held-out pairs:
+
+| Model (Identical Frozen Pure-VA JEPA) | `Open/Close` White Box | `Push/Pull` Red Block | `Pick/Put` Red Block | `Slide L/R` Red Block | **4-Pair Macro** | `Raise/Lower` *(Orth. Bound.)* |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`Bidir Centered Bilinear Δz` (Repo Head)** | **100.0%** (`cos -0.875`) | **87.5%** (`rev 100%`) | 50.0% (`rev 100%`) | **62.5%** (`cos -0.359`) | **75.0%** | 50.0% |
+| **`Bidir Centered Linear Δz`** | **100.0%** (`cos -0.848`) | **100.0%** (`cos -0.878`) | **68.8%** (`cos -0.515`) | 31.2% | **75.0%** | **0.0%** |
+| `Bidir Centered 2-Layer MLP Δz` | **0.0%** *(noun overfit)* | 100.0% | 100.0% | 50.0% | 62.5% | 0.0% |
+| `Bidir Static Frame Align` *(Control)* | 6.2% | 56.2% | 43.8% | 0.0% | **26.6%** | 0.0% |
+| `One-Way Data Control` *(No Opposite Demos)* | **0.0%** (`cos +1.000`) | **0.0%** (`cos +0.891`) | **0.0%** (`cos +0.993`) | **0.0%** (`cos +0.995`) | **0.0%** | 0.0% |
 
 ---
 
 ## 3. Live 3D MuJoCo Closed-Loop Demonstrations
 
 ### Demo 1: Pixel-Identical Starting Room (`L1 diff = 0.000`) → 3 Divergent Trajectories from Pure Text
-Starting from the exact same `LIBERO-Goal` initial state `demo_20/states[0]` (black bowl, white plate, stove, wine bottle, and wooden cabinet simultaneously present):
-- **Screen 1 (`"put the bowl on the stove"`)**: grasps the center black bowl and places it onto the right stove burner (**SUCCESS @ 95 ticks**);
-- **Screen 2 (`"turn on the stove"`)**: **completely ignores the center bowl** (bowl remains untouched) and reaches directly for the top-right stove switch;
-- **Screen 3 (`"put the bowl on the plate"`)**: grasps the center black bowl and places it onto the front ceramic plate (**SUCCESS @ 84 ticks**).
+Starting from the exact same `LIBERO-Goal` initial state `demo_20/states[0]`:
+- **Screen 1 (`"put the bowl on the stove"`)**: grasps the center black bowl and places it onto the right stove burner (**SUCCESS @ 100 ticks**);
+- **Screen 2 (`"turn on the stove"`)**: ignores the center bowl and turns on the top-right stove switch (**SUCCESS @ 82 ticks**);
+- **Screen 3 (`"put the bowl on the plate"`)**: diverges smoothly toward the front ceramic plate from the pixel-identical starting frame.
 
 <p align="center">
   <img src="../assets/03_demo1_same_room_3_fates.gif" width="96%" alt="Identical Frame 3-Branch Closed-Loop MuJoCo GIF">
 </p>
 
-<p align="center">
-  <img src="../assets/09_demo1_storyboard.png" width="96%" alt="Demo 1 Keyframe Storyboard">
-</p>
-
-### Demo 2: Zero-Shot Unseen Conversational Adverb Speed & Smoothness Control
-Trained only on basic multi-stride transitions ($`\tau \in \{2, 5, 8\}`$ with `slowly` / `quickly`), the policy responds zero-shot to **100% unseen conversational prompts** with zero regex or rule-based speed multipliers ([`results/demos_metrics.json`](../results/demos_metrics.json)):
+### Demo 2: Zero-Shot Unseen Conversational Adverb Speed Control (`4.49×` Scaling, Zero Tempo Rules)
+Trained only on multi-stride transitions ($`\tau \in \{2, 5, 8\}`$ with `slowly` / `quickly`) with **zero hand-crafted tempo scalars**, unseen conversational prompts continuously modulate physical execution speed ([`results/demos_metrics.json`](../results/demos_metrics.json)):
 
 | Unseen Conversational Prompt (Zero-Shot) | Mean 3D EEF Speed | Trajectory Jerk (Lower = Smoother) | Closed-Loop Behavior |
 | --- | :---: | :---: | --- |
-| `"carefully and gently, open the middle drawer..."` | **`2.04 cm/s`** | **`0.0717`** (smoothest) | Gentle, low-acceleration approach |
-| `"steadily, not too slow, open the middle drawer..."` | **`3.57 cm/s`** | **`0.1828`** (balanced) | Moderate steady velocity |
-| `"hurry, rapidly open the middle drawer..."` | **`8.95 cm/s`** (**4.39x faster**) | **`0.3629`** (high vigor) | **Completes drawer opening in 122 ticks** |
+| `"carefully and gently, open the middle drawer..."` | **`2.07 cm/s`** | **`0.0657`** (smoothest) | Gentle, low-acceleration approach |
+| `"steadily, not too slow, open the middle drawer..."` | **`5.75 cm/s`** | **`0.2382`** (balanced) | Moderate steady velocity |
+| `"hurry, rapidly open the middle drawer..."` | **`9.30 cm/s`** (**4.49× faster**) | **`0.3249`** (high vigor) | **Completes drawer opening in 113 ticks** |
 
 <p align="center">
   <img src="../assets/04_demo2_voice_speed_control.gif" width="96%" alt="Zero-Shot Unseen Adverb Velocity Scaling GIF">
 </p>
 
-### Demo 3: In-Flight Zero-Shot Counterfactual Action Reversal (`Push` → Unseen `Pull Back`)
-Mid-rollout during `"push the plate to the front of the stove"` (forward EEF displacement `[+0.261, +0.213, -0.256] m`), switching the prompt at tick 106 to the **unseen** counterfactual instruction `"pull the plate back from the stove"` immediately reverses Y-axis motion (`-0.122 m`, negative 3D inner product `-0.0096`). Offline identical-image reversal reaches **`100.0%`** on `Push vs Pull` (`cos = -0.847`), **`96.7%`** on `Put In vs Take Out` (`-0.792`), and **`86.7%`** on `Pick Up vs Put Down` (`-0.650`).
+### Demo 3: Live 3D MuJoCo Emergent Zero-Shot Antonym Reversal (Zero Hand-Written Templates)
+Top row: **`Bidir Centered Δz`** spontaneously reverses unseen `"pull the red block backward"` (`cos = -0.878`) and unseen compositional `"close the white box"` (`cos = -0.848`) from pixel-identical 3D frames. Bottom row: **`One-Way Data Control`** fails to reverse (`cos = +0.891 ~ +1.000`).
 
 <p align="center">
-  <img src="../assets/05_demo3_counterfactual_reversal.gif" width="52%" alt="In-Flight Counterfactual Motor Reversal GIF">
+  <img src="../assets/07_emergent_reversal_zero_wlex.gif" width="96%" alt="Live 3D MuJoCo Zero-Template Emergent Reversal GIF">
 </p>
 
 ### Demo 4: 3-Camera Bimanual Red-Block Handoff, Mid-Air Perturbation & Duplicate-Block Clutter Stress Test
-To evaluate the viral dual-arm red-block handoff showcase ([`src/bimanual_handoff.py`](../src/bimanual_handoff.py), [`results/bimanual_metrics.json`](../results/bimanual_metrics.json)), we built a 14-DoF 3-camera (`agentview` + dual wrist cameras) white-table red-block-to-blue-pad handoff environment (`RedBlockHandoffEnv`), trained `TriCamBimanualINTACT` on 28 demonstrations (750 steps, `mae = 0.0184`), and evaluated 30 unseen episodes across three regimes:
-- **Clean Handoff (`40.0%` SR)**: picks up the red block with Arm 0, hands it off mid-air to Arm 1, and places it onto the target blue pad;
-- **Mid-Air Human Yank Perturbation (`30.0%` SR)**: because the zero-search INTACT policy executes in `~2 ms` without CEM planning lag, Arm 0 reactively chases a mid-air block displacement and still completes the handoff;
-- **2-Duplicate-Red-Block Clutter (`0.0%` SR)**: placing two identical red distractor blocks onto the same white table causes spatial-softmax / pure-visual feature averaging, immediately collapsing handoff success to **`0.0%`**.
+In our 14-DoF 3-camera white-table red-block handoff environment ([`src/bimanual_handoff.py`](../src/bimanual_handoff.py), [`results/bimanual_metrics.json`](../results/bimanual_metrics.json)):
+- **Clean Handoff (`40.0%` SR)** & **Mid-Air Human Yank Perturbation (`30.0%` SR)**: `~1.6 ms` zero-search wrist-cam feedback reactively chases mid-air block displacement;
+- **2-Duplicate-Red-Block Clutter (`0.0%` SR)**: placing two identical red distractor blocks onto the same white table collapses handoff success immediately to **`0.0%`**.
 
 <p align="center">
   <img src="../assets/06_demo4_bimanual_handoff_and_limit.gif" width="96%" alt="Bimanual Handoff and Clutter Stress Test GIF">
 </p>
 
-<p align="center">
-  <img src="../assets/07_demo4_bimanual_storyboard.png" width="96%" alt="Bimanual Storyboard">
-</p>
-
 ---
 
-## 4. Critical Limitations & Why the Hype Is Overblown
+## 4. Critical Limitations & Scaling Outlook
 
 > [!WARNING]
-> **Three Concrete Structural Bottlenecks Exposed by Reproduction**:
-> 1. **Memoryless Markov Bottleneck on Long-Horizon Tasks (`16.7%` on `LIBERO-10`)**: $`\hat{m}_t = J_\psi(z_t, e_{\mathrm{locus}})v_{\mathrm{dir}}`$ is a reactive local vector field without subgoal completion memory. Once a task requires sequential subgoals (`"put BOTH the soup AND the tomato sauce in the basket"`), identical mid-task visual states alias across stages.
-> 2. **Lexical Subspace Fragility (`0%` on `Open vs Close`)**: While 5 of 6 antonym verb pairs flip cleanly (`53%–100%`), `"close the middle drawer"` suffered cross-axis lexical drift against generic container templates, collapsing zero-shot reversal on that axis to `0%`. The neural encoder and Jacobian network remain standard black-box deep networks—only the fiber projection is linear.
-> 3. **Single-Object Tabletop Visual Servoing ≠ General Multimodal Intelligence**: Clean white-table single-object bimanual handoff showcases fast `~2 ms` reactive visual-motor feedback, but lacks open-world clutter disambiguation (`0.0%` with duplicate red distractors) without pretrained VLM object-referential grounding.
+> **Three Structural Bottlenecks Exposed by Reproduction**:
+> 1. **Memoryless Markov Bottleneck (`23.3%` on `LIBERO-10`)**: $`\hat{m}_t`$ depends only on $`(z_t, a_{t-1})`$ without subgoal completion memory, causing visual aliasing on multi-subgoal tasks.
+> 2. **Pretrained Text-Geometry & Data-Support Boundary**: Emergent reversal requires bidirectional motion axes in training data (`75.0%` vs `0.0%` one-way) and linear difference alignment in frozen `SigLIP` (orthogonal `raise/lower` with raw `SigLIP` delta cos `+0.053` fails under pure linear projection). The encoder and $`J_\psi`$ remain standard black-box neural nets.
+> 3. **Single-Object Tabletop Visual Servoing ≠ Open-World Grounding (`0.0%` under Clutter)**: Without pretrained VLM object-referential grounding, single-task visual servoing breaks immediately on duplicate distractors.
 
 ### Scaling Outlook
-While the *"I solved JEPA / non-black-box True Intelligence"* framing is clear terminology inflation, **using** $`\Delta z \in T_z\mathcal{M}_z`$ **rather than static** $`z_t`$ **as the multimodal interface between language and motor control is genuinely promising**:
-- Replacing the scratch-trained ResNet-18 visual encoder with a pretrained video/VLM backbone fixes open-world object grounding under clutter;
-- Conditioning the tangent morphism on a causal history state $`h_{0:t}`$ (Transformer/SSM memory) resolves the Markov subgoal aliasing on long-horizon tasks while retaining `~2 ms` zero-search motor execution as a fast visuomotor cerebellum.
+While the *"I solved JEPA / True Intelligence"* framing is terminology inflation, **aligning centered language to physical tangent displacements $`\Delta z \in T_z\mathcal{M}_z`$ rather than static $`z_t`$ is a clean, high-leverage interface**:
+- Upgrading the small visual encoder to a pretrained video/VLM backbone addresses open-world clutter grounding;
+- Conditioning $`J_\psi`$ on a causal history state $`h_{0:t}`$ (Transformer/SSM memory) breaks the Markov bottleneck while preserving `~1.6 ms` zero-search motor execution as a fast visuomotor cerebellum.

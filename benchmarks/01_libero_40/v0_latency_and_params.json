@@ -1,13 +1,12 @@
 {
   "model": "UnifiedPlatonicJEPA (platonic_intact)",
-  "reproduce_cmd": "python src/bench_v0_latency.py --ckpt ./runs/platonic_intact.pt --out-file benchmarks/01_libero_40/v0_latency_and_params.json",
-  "device": "NVIDIA H200 (idle single GPU, B=1, 40 warmup + 300 timed iterations)",
+  "device": "NVIDIA H200",
   "params": {
-    "full_class_total": 16335380,
-    "platonic_intact_training_path": 15282708,
-    "platonic_intact_inference_path": 10282004,
-    "platonic_intact_training_m": 15.28,
-    "platonic_intact_inference_m": 10.28,
+    "full_class_total": 16215731,
+    "platonic_intact_training_path": 15163059,
+    "platonic_intact_inference_path": 10162355,
+    "platonic_intact_training_m": 15.16,
+    "platonic_intact_inference_m": 10.16,
     "breakdown_m": {
       "encoder": 3.4,
       "projector": 0.53,
@@ -15,27 +14,23 @@
       "predictor": 4.47,
       "pred_proj": 0.53,
       "intent_actor": 3.23,
-      "tangent_head": 2.83,
+      "tangent_head": 2.71,
       "frame_head": 1.05
     }
   },
   "latency": {
     "isolated_act_direct_eager": {
-      "mean_ms": 1.902,
-      "p50_ms": 1.9,
-      "p95_ms": 1.926,
-      "hz": 525.6
+      "mean_ms": 1.623,
+      "p50_ms": 1.614,
+      "p95_ms": 1.649,
+      "hz": 616.0
     },
     "isolated_act_direct_cudagraph": {
-      "mean_ms": 0.478,
-      "p50_ms": 0.476,
-      "p95_ms": 0.479,
-      "hz": 2092.9
+      "mean_ms": 0.439,
+      "p50_ms": 0.439,
+      "p95_ms": 0.442,
+      "hz": 2276.1
     },
-    "archived_eval_mujoco_mean_plan_latency_ms": {
-      "v0_20shot_4way_concurrent_gpu": 34.38,
-      "v0_10shot_gpu": 3.89
-    },
-    "measurement_note": "Isolated B=1 act_direct timing excludes camera rendering and env.step(). Archived eval_mujoco.py JSONs include multi-process GPU sharing (~34.38 ms across 4 concurrent suites in 20-shot; 3.89 ms in 10-shot)."
+    "measurement_note": "Isolated single-process B=1 act_direct (excluding camera rendering and env.step). Archived eval_mujoco.py JSONs include sequential MuJoCo EGL overhead (~10.8 ms/plan)."
   }
 }

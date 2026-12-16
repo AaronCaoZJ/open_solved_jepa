@@ -173,12 +173,11 @@ def train_single_mode(
         history_size=3,
         siglip_dim=768,
         fiber_rank=16,
-        w_lex=corpus["w_lex"],
-        u_act=corpus["u_act"],
+        text_mean=corpus["text_mean"],
         pretrained_backbone=True,
     ).to(device)
 
-    # Official zju3dv/SADL regularizer (SIGReg 0.015 + SADL bridge 0.01)
+    # Official zju3dv/SADL regularizer (strong multi-task weight prevents 40-task encoder collapse)
     # In frame_align baseline, static frame-text co-embedding replaces SADL tangent separation
     sadl_reg = OfficialSADLRegularizer(
         sigreg_weight=0.08 if mode != "frame_align" else 0.015,
@@ -348,11 +347,11 @@ def train_single_mode(
     torch.save(
         {
             "mode": mode,
+            "embed_dim": model.embed_dim,
             "model_state": model.state_dict(),
             "proprio_mean": corpus["proprio_mean"],
             "proprio_std": corpus["proprio_std"],
-            "w_lex": corpus["w_lex"],
-            "u_act": corpus["u_act"],
+            "text_mean": corpus["text_mean"],
             "val_metrics": val_metrics,
             "history": history,
         },

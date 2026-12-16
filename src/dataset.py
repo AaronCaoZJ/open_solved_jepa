@@ -1,4 +1,4 @@
-"""In-memory multi-stride 4-suite LIBERO dataset + frozen SigLIP lexical fiber builder."""
+"""In-memory multi-stride 4-suite LIBERO dataset + frozen SigLIP text embedder."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def extract_proprio_from_env_obs(obs: dict[str, np.ndarray]) -> np.ndarray:
 
 
 class SigLIPEmbedder:
-    """Precomputes frozen SigLIP text features and generic object-agnostic lexical subspace (W_lex, U_act)."""
+    """Precomputes frozen SigLIP text features (zero hand-written templates)."""
 
     def __init__(
         self,
@@ -68,6 +68,9 @@ class SigLIPEmbedder:
         device: str = "cuda",
     ) -> None:
         self.device = device
+        local_cache = "./models/siglip-base-patch16-224"
+        if model_dir == "google/siglip-base-patch16-224" and os.path.isdir(local_cache):
+            model_dir = local_cache
         self.processor = AutoProcessor.from_pretrained(model_dir)
         self.model = AutoModel.from_pretrained(model_dir).to(device).eval()
         self._cache: dict[str, torch.Tensor] = {}
@@ -86,58 +89,6 @@ class SigLIPEmbedder:
                 for t, f in zip(chunk, feats):
                     self._cache[t] = f
         return torch.stack([self._cache[t] for t in texts], dim=0)
-
-    def build_lexical_action_subspace(self) -> tuple[torch.Tensor, torch.Tensor]:
-        """Construct bias-free generic English lexical polarity & tempo subspace (W_lex, U_act).
-
-        Uses ONLY generic object-agnostic English templates (box, cup, door, machine, book,
-        tool, container, device) plus static neutral nouns in ker(W_lex).
-        ZERO test reversal instructions and ZERO unseen test adverbs are included.
-        """
-        templates = [
-            "box", "cup", "door", "machine", "book", "tool",
-            "container", "device", "middle compartment", "top compartment",
-        ]
-        verb_specs = [
-            ("open", ["open the {o}", "pull open the {o}"], ["close the {o}", "shut the {o}"]),
-            ("power", ["switch on the {o}", "turn on the {o}"], ["switch off the {o}", "turn off the {o}"]),
-            ("vert", ["pick up the {o}", "lift up the {o}"], ["put down the {o}", "set down the {o}"]),
-            ("depth", ["push the {o} forward", "push the {o} to the front"], ["pull the {o} backward", "pull the {o} back"]),
-            ("contain", ["put the {o} in the holder", "insert the {o} inside"], ["take the {o} out of the holder", "remove the {o} outside"]),
-            ("lat", ["move the {o} to the left", "slide the {o} leftward"], ["move the {o} to the right", "slide the {o} rightward"]),
-            ("tempo", ["quickly manipulate the {o}", "fast, open the {o}"], ["slowly manipulate the {o}", "slow down, open the {o}"]),
-        ]
-
-        x_list: list[torch.Tensor] = []
-        y_list: list[torch.Tensor] = []
-        k_axes = len(verb_specs)
-
-        for idx, (_, pos_tmpls, neg_tmpls) in enumerate(verb_specs):
-            for o in templates:
-                for pt, nt in zip(pos_tmpls, neg_tmpls):
-                    ep, en = self.encode_texts([pt.format(o=o), nt.format(o=o)])
-                    yp = torch.zeros(k_axes); yp[idx] = 1.0
-                    yn = torch.zeros(k_axes); yn[idx] = -1.0
-                    y0 = torch.zeros(k_axes)
-                    x_list.extend([ep, en, 0.5 * (ep + en), 0.5 * (ep + en)])
-                    y_list.extend([yp, yn, y0, y0])
-
-        # Static neutral scene descriptions lie in ker(W_lex) (zero action polarity, zero tempo)
-        static_scenes = [
-            "a wooden cabinet", "the middle drawer of the cabinet", "a stove", "a black bowl",
-            "a plate on the table", "cream cheese and bowl", "a basket", "a robot gripper",
-            "a wine bottle and rack", "a cookie box and ramekin", "a microwave and mug",
-        ]
-        for es in self.encode_texts(static_scenes):
-            x_list.extend([es, es])
-            y_list.extend([torch.zeros(k_axes), torch.zeros(k_axes)])
-
-        x = torch.stack(x_list, dim=0).float()  # [N, 768]
-        y = torch.stack(y_list, dim=0).float()  # [N, 7]
-        reg = 0.03 * torch.eye(x.shape[1])
-        w_lex = torch.linalg.solve(x.T @ x + reg, x.T @ y)  # [768, 7]
-        u_act, _, _ = torch.linalg.svd(w_lex, full_matrices=False)  # [768, 7]
-        return w_lex, u_act
 
 
 @dataclass
@@ -371,7 +322,9 @@ def load_four_suite_corpus(
             texts_to_encode.append(p + ins)
     embs = siglip.encode_texts(texts_to_encode)
     text_emb_map = {t: e for t, e in zip(texts_to_encode, embs)}
-    w_lex, u_act = siglip.build_lexical_action_subspace()
+    # Corpus mean computed strictly from training instructions (zero external templates!)
+    base_embs = torch.stack([text_emb_map[ins] for ins in all_instructions], dim=0)
+    text_mean = base_embs.mean(dim=0).float()
 
     return {
         "train_episodes": raw_train,
@@ -380,6 +333,5 @@ def load_four_suite_corpus(
         "text_emb_map": text_emb_map,
         "proprio_mean": proprio_mean,
         "proprio_std": proprio_std,
-        "w_lex": w_lex,
-        "u_act": u_act,
+        "text_mean": text_mean,
     }

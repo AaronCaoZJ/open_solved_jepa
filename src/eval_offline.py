@@ -79,14 +79,13 @@ def load_trained_model(ckpt_path: Path, device: torch.device) -> tuple[UnifiedPl
     payload = torch.load(ckpt_path, map_location=device, weights_only=False)
     model = UnifiedPlatonicJEPA(
         proprio_dim=12,
-        embed_dim=256,
+        embed_dim=int(payload.get("embed_dim", 256)),
         chunk_steps=5,
         single_act_dim=7,
         history_size=3,
         siglip_dim=768,
         fiber_rank=16,
-        w_lex=payload["w_lex"],
-        u_act=payload["u_act"],
+        text_mean=payload.get("text_mean"),
         pretrained_backbone=False,
     ).to(device)
     model.load_state_dict(payload["model_state"])
@@ -211,8 +210,8 @@ def eval_counterfactual_motor_reversal(
     device: torch.device,
     samples_per_cat: int = 30,
 ) -> dict[str, Any]:
-    """Panel C: Zero-Shot Counterfactual T-0 Motor Action Reversal from Identical Image."""
-    all_eps = corpus["val_episodes"] + corpus["train_episodes"][:120]
+    """Panel C: Zero-Shot Counterfactual T-0 Motor Action Reversal from Identical Image (held-out val episodes only)."""
+    all_eps = corpus["val_episodes"]
     results_by_cat = {}
     all_motor_rev = []
     all_latent_rev = []
