@@ -77,7 +77,9 @@ def main() -> None:
     payload = None
     embed_dim = 256
     if args.ckpt and Path(args.ckpt).exists():
-        payload = torch.load(args.ckpt, map_location=device, weights_only=False)
+        # weights_only=True: --ckpt is a user-supplied file; load tensors and
+        # primitive metadata only, never unpickle arbitrary code.
+        payload = torch.load(args.ckpt, map_location=device, weights_only=True)
         embed_dim = int(payload.get("embed_dim", 256))
     model = UnifiedPlatonicJEPA(
         proprio_dim=12,

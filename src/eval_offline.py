@@ -76,7 +76,10 @@ COUNTERFACTUAL_SPECS = [
 
 
 def load_trained_model(ckpt_path: Path, device: torch.device) -> tuple[UnifiedPlatonicJEPA, dict[str, Any]]:
-    payload = torch.load(ckpt_path, map_location=device, weights_only=False)
+    # weights_only=True: checkpoints are third-party supplied artifacts in this
+    # audit repo, so never unpickle arbitrary code from them. The payload is
+    # tensors plus primitive metadata (model_state, embed_dim, text_mean).
+    payload = torch.load(ckpt_path, map_location=device, weights_only=True)
     model = UnifiedPlatonicJEPA(
         proprio_dim=12,
         embed_dim=int(payload.get("embed_dim", 256)),
