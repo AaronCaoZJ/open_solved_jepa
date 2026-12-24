@@ -349,8 +349,10 @@ def train_single_mode(
             "mode": mode,
             "embed_dim": model.embed_dim,
             "model_state": model.state_dict(),
-            "proprio_mean": corpus["proprio_mean"],
-            "proprio_std": corpus["proprio_std"],
+            # Store normalization stats as pure float32 tensors (not numpy.ndarray)
+            # so checkpoints load cleanly under torch.load(..., weights_only=True).
+            "proprio_mean": torch.as_tensor(corpus["proprio_mean"], dtype=torch.float32),
+            "proprio_std": torch.as_tensor(corpus["proprio_std"], dtype=torch.float32),
             "text_mean": corpus["text_mean"],
             "val_metrics": val_metrics,
             "history": history,
